@@ -71,6 +71,7 @@ class NgramHashDeduplicateFilter(OperatorABC):
         self.input_keys = input_keys
         self.output_key = output_key
         seen_hashes = []
+        seen_short = set()
         dataframe = storage.read("dataframe")
         labels = [0] * len(dataframe)
         for idx, sample in tqdm(enumerate(dataframe.to_dict(orient='records')), desc=f"Implementing {self.__class__.__name__}", total=len(dataframe)):
@@ -78,8 +79,16 @@ class NgramHashDeduplicateFilter(OperatorABC):
                 text = '\n'.join([f"{k}:\n{sample[k]}" for k in input_keys])
             else:
                 text = sample[self.input_key if input_keys is None else input_keys[0]]
+            if len(text) < self.n_gram:
+                # Splitting into empty segments would collapse all short inputs.
+                if text not in seen_short:
+                    seen_short.add(text)
+                    labels[idx] = 1
+                continue
             gram_length = len(text) // self.n_gram
-            ngrams = [text[i*gram_length:(i+1)*gram_length] for i in range(self.n_gram)]
+            # Include any remainder in the last segment.
+            ngrams = [text[i*gram_length:(i+1)*gram_length] for i in range(self.n_gram - 1)]
+            ngrams.append(text[(self.n_gram - 1)*gram_length:])
             hash_value = set(self._compute_hash(ngram) for ngram in ngrams)
             if all(len(hash_value & hash) < self.diff_size for hash in seen_hashes):
                 labels[idx] = 1
