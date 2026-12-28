@@ -100,7 +100,7 @@ class SQLiteConnector(DatabaseConnectorABC):
         )
         
         if not result.success:
-            return schema
+            raise RuntimeError(f"Failed to list SQLite tables: {result.error}")
         
         for row in result.data:
             table_name = row['name']
@@ -123,8 +123,11 @@ class SQLiteConnector(DatabaseConnectorABC):
             'insert_statement': []
         }
         
-        result = self.execute_query(connection, f"PRAGMA table_info({table_name})")
-        if result.success:
+        quoted_table = self._quote_identifier(table_name)
+        result = self.execute_query(connection, f"PRAGMA table_info({quoted_table})")
+        if not result.success:
+            raise RuntimeError(f"Failed to read columns of {table_name}: {result.error}")
+        if result.data:
             for col in result.data:
                 col_name = col['name']
                 default_value = col['dflt_value']
@@ -145,8 +148,10 @@ class SQLiteConnector(DatabaseConnectorABC):
                 if col['pk']:
                     table_info['primary_keys'].append(col_name)
         
-        result = self.execute_query(connection, f"PRAGMA foreign_key_list({table_name})")
-        if result.success:
+        result = self.execute_query(connection, f"PRAGMA foreign_key_list({quoted_table})")
+        if not result.success:
+            raise RuntimeError(f"Failed to read foreign keys of {table_name}: {result.error}")
+        if result.data:
             for fk in result.data:
                 table_info['foreign_keys'].append({
                     'column': fk['from'],
@@ -154,10 +159,12 @@ class SQLiteConnector(DatabaseConnectorABC):
                     'referenced_column': fk['to']
                 })
         
-        result = self.execute_query(connection, f"SELECT * FROM `{table_name}` LIMIT 2")
-        if result.success and result.data:
+        result = self.execute_query(connection, f"SELECT * FROM {quoted_table} LIMIT 2")
+        if not result.success:
+            raise RuntimeError(f"Failed to read samples of {table_name}: {result.error}")
+        if result.data:
             table_info['sample_data'] = result.data
-            column_names = list(result.data[0].keys())
+            column_names = [self._quote_identifier(name) for name in result.columns]
             
             for row in result.data:
                 values = []
@@ -171,7 +178,7 @@ class SQLiteConnector(DatabaseConnectorABC):
                         values.append(f"'{escaped}'")
                 
                 table_info['insert_statement'].append(
-                    f"INSERT INTO `{table_name}` ({', '.join(column_names)}) VALUES ({', '.join(values)});"
+                    f"INSERT INTO {quoted_table} ({', '.join(column_names)}) VALUES ({', '.join(values)});"
                 )
 
         result = self.execute_query(connection, 
