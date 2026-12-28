@@ -66,3 +66,14 @@ def test_default_matches_explicit_instance(tmp_path, service, exchanges):
         generator.run(store.step(), input_text="text")
         assert result(tmp_path)[0]["generated_content"] == exchanges[-1][1]
     assert [p for p, _ in exchanges] == ["world", "world"]
+
+
+def test_default_prompt_isolated_without_a_server():
+    from dataflow.operators.core_text import FormatStrPromptedGenerator
+    from dataflow.prompts.core_text import FormatStrPrompt
+
+    first = FormatStrPromptedGenerator(None)
+    second = FormatStrPromptedGenerator(None, prompt_template=None)
+    assert isinstance(first.prompt_template, FormatStrPrompt)
+    assert isinstance(second.prompt_template, FormatStrPrompt)
+    assert first.prompt_template is not second.prompt_template

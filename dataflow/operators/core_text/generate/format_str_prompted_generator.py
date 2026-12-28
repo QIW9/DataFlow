@@ -19,7 +19,7 @@ class FormatStrPromptedGenerator(OperatorABC):
             self,
             llm_serving: LLMServingABC, 
             system_prompt: str =  "You are a helpful agent.",
-            prompt_template: Union[FormatStrPrompt, DIYPromptABC, None] = None,
+            prompt_template: Union[FormatStrPrompt, DIYPromptABC] = None,
             json_schema: dict = None,
         ):
         self.logger = get_logger()
