@@ -740,22 +740,30 @@ from threading import Lock, RLock
 import math
 from dataflow.utils.db_pool.myscale_pool import ClickHouseConnectionPool
 
-# 推荐在模块级别创建全局池
-myscale_pool = None
+_myscale_pools = {}
+_myscale_pool_lock = Lock()
+
 
 def get_myscale_pool(db_config):
-    global myscale_pool
-    if myscale_pool is None:
-        myscale_pool = ClickHouseConnectionPool(
-            host=db_config['host'],
-            port=db_config.get('port', 9000),
-            user=db_config.get('user', 'default'),
-            password=db_config.get('password', ''),
-            database=db_config.get('database', 'default'),
-            min_connections=5,
-            max_connections=50,
-        )
-    return myscale_pool
+    """Share clients only between equivalent ClickHouse connections."""
+    params = {
+        "host": db_config["host"],
+        "port": db_config.get("port", 9000),
+        "user": db_config.get("user", "default"),
+        "password": db_config.get("password", ""),
+        "database": db_config.get("database", "default"),
+    }
+    # The table is selected in SQL. The default database is bound to the client.
+    key = tuple(params.values())
+    with _myscale_pool_lock:
+        pool = _myscale_pools.get(key)
+        if pool is None or pool.get_status()["closed"]:
+            pool = ClickHouseConnectionPool(
+                **params, min_connections=5, max_connections=50,
+            )
+            _myscale_pools[key] = pool
+        return pool
+
 
 # 预定义字段前缀
 SYS_FIELD_PREFIX = 'sys:'
