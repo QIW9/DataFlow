@@ -797,7 +797,7 @@ class MyScaleDBStorage(DataFlowStorage):
         """
         校验 MyScaleDBStorage 实例的关键参数有效性：
         - pipeline_id, input_task_id, output_task_id 必须非空，否则抛出异常。
-        - page_size, page_num 若未设置则赋默认值（page_size=10000, page_num=0）。
+        - page_size, page_num 若未设置则赋默认值（page_size=10000, page_num=1）。
         所有算子在使用 storage 前应调用本方法。
         """
         missing = []
@@ -812,7 +812,11 @@ class MyScaleDBStorage(DataFlowStorage):
         if not hasattr(self, 'page_size') or self.page_size is None:
             self.page_size = 10000
         if not hasattr(self, 'page_num') or self.page_num is None:
-            self.page_num = 0
+            self.page_num = 1
+        for key in ("page_size", "page_num"):
+            value = getattr(self, key)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{key} must be a positive integer")
 
     def __init__(
         self,
@@ -822,7 +826,7 @@ class MyScaleDBStorage(DataFlowStorage):
         output_task_id: str = None,
         parent_pipeline_id: str = None,
         page_size: int = 10000,
-        page_num: int = 0
+        page_num: int = 1
     ):
         """
         db_config: {
@@ -838,7 +842,7 @@ class MyScaleDBStorage(DataFlowStorage):
         output_task_id: str, 输出任务的标识（可选，默认 None）
         parent_pipeline_id: str, 父 pipeline 的标识（可选，默认 None）
         page_size: int, 分页时每页的记录数（默认 10000）
-        page_num: int, 当前页码（默认 0）
+        page_num: int, 当前页码（从 1 开始，默认 1）
         """
         self.db_config = db_config
         self.table = db_config.get('table', 'dataflow_table')
@@ -869,7 +873,7 @@ class MyScaleDBStorage(DataFlowStorage):
                 where_clauses.append("parent_pipeline_id = %(parent_pipeline_id)s")
                 params['parent_pipeline_id'] = self.parent_pipeline_id
             where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
-            limit_offset = f"LIMIT {self.page_size} OFFSET {(self.page_num-1)*self.page_size}" if self.page_size else ""
+            limit_offset = f"LIMIT {self.page_size} OFFSET {(self.page_num - 1) * self.page_size}"
             sql = f"SELECT * FROM {self.table} {where_sql} {limit_offset}"
             self.logger.info(f"Reading from DB: {sql} with params {params}")
             result = client.execute(sql, params, with_column_types=True)
