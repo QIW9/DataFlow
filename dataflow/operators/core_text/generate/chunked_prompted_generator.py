@@ -32,6 +32,8 @@ class ChunkedPromptedGenerator(OperatorABC):
         self.llm_serving = llm_serving
         self.system_prompt = system_prompt
         self.json_schema = json_schema
+        if type(max_chunk_len) is not int or max_chunk_len < 1:
+            raise ValueError("max_chunk_len must be a positive integer")
         self.max_chunk_len = max_chunk_len
         self.enc = enc
         self.separator = separator
@@ -83,10 +85,13 @@ class ChunkedPromptedGenerator(OperatorABC):
         token_len = self._count_tokens(text)
         if token_len <= self.max_chunk_len:
             return [text]
-        else:
-            mid = len(text) // 2
-            left, right = text[:mid], text[mid:]
-            return self._split_recursive(left) + self._split_recursive(right)
+        if len(text) < 2:
+            raise ValueError(
+                f"Cannot split a single character requiring {token_len} tokens "
+                f"within max_chunk_len={self.max_chunk_len}"
+            )
+        mid = len(text) // 2
+        return self._split_recursive(text[:mid]) + self._split_recursive(text[mid:])
 
     def run(
         self,
