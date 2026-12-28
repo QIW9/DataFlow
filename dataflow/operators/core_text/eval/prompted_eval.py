@@ -45,35 +45,21 @@ class PromptedEvaluator(OperatorABC):
                 "- Returns the output column name for downstream operators; the scored DataFrame is saved."
             )
         else:
-            return "PromptedEvaluator rates data quality (1–5) from input text and stores the integer score."
+            return "PromptedEvaluator rates data quality from input text and stores the integer score."
 
-    def _parse_scores(self, outputs: list[str]) -> list[int]:
-        """
-        将模型输出的分数字符串转为整数。
-        - 成功提取到 1–5 范围内的分数 → 返回该分数
-        - 提取失败或不合法 → 返回 0
-        """
+    def _parse_scores(self, outputs: list[str]) -> list[int | None]:
+        """Parse integer-only replies. PromptedFilter owns the inclusive bounds."""
         results = []
-        for out in outputs:
-            score = 0
-            try:
-                if out is None:
-                    results.append(0)
+        for output in outputs:
+            text = str(output).strip()
+            if re.fullmatch(r"[+-]?[0-9]+", text):
+                try:
+                    results.append(int(text))
                     continue
-
-                text = str(out).strip()
-
-                # 用正则找第一个数字
-                match = re.search(r"\d+", text)
-                if match:
-                    val = int(match.group())
-                    if 1 <= val <= 5:
-                        score = val
-                # 否则默认 0
-            except Exception:
-                score = 0
-
-            results.append(score)
+                except ValueError:
+                    pass
+            # An unparsable reply is distinct from a real zero score.
+            results.append(None)
         return results
 
     def eval(self, dataframe, input_key):
@@ -93,14 +79,14 @@ class PromptedEvaluator(OperatorABC):
             self.logger.info("Text generation completed.")
         except Exception as e:
             self.logger.error(f"Error during text generation: {e}")
-            return
+            raise
 
         if len(scores) != len(valid_positions):
             raise RuntimeError(
                 f"Response count mismatch: expected {len(valid_positions)}, got {len(scores)}"
             )
 
-        # Empty rows take _parse_scores' failure value so callers get one score per row.
+        # Preserve the existing empty-row placeholder for the standalone evaluator.
         aligned_scores = [0] * len(dataframe)
         for position, score in zip(valid_positions, scores):
             aligned_scores[position] = score

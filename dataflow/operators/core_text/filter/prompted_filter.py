@@ -47,7 +47,7 @@ class PromptedFilter(OperatorABC):
                 "'Please evaluate the quality of this data on a scale from 1 to 5.'）\n"
                 "- input_key：待评估文本所在列名（默认 'raw_content'）\n"
                 "- output_key：写回打分结果的列名（默认 'eval'，若已存在将被覆盖）\n"
-                "- min_score：筛选的最小分（默认 5）\n"
+                "- min_score：筛选的最小分（默认 1）\n"
                 "- max_score：筛选的最大分（默认 5）\n"
                 "\n输出参数：\n"
                 "- 过滤后的 DataFrame（仅保留分数位于 [min_score, max_score] 的行）\n"
@@ -66,7 +66,7 @@ class PromptedFilter(OperatorABC):
                 "(default: 'Please evaluate the quality of this data on a scale from 1 to 5.')\n"
                 "- input_key: Column name containing the text to evaluate (default 'raw_content')\n"
                 "- output_key: Column name to store the score (default 'eval'; overwritten if it exists)\n"
-                "- min_score: Minimum score for filtering (default 5)\n"
+                "- min_score: Minimum score for filtering (default 1)\n"
                 "- max_score: Maximum score for filtering (default 5)\n"
                 "\nOutput:\n"
                 "- Filtered DataFrame (rows with scores in [min_score, max_score])\n"
@@ -96,7 +96,8 @@ class PromptedFilter(OperatorABC):
         # Add the generated content back to the dataframe
         valid_dataframe = valid_dataframe.copy()
         valid_dataframe[output_key] = generated_outputs
-        filtered_dataframe = valid_dataframe[(valid_dataframe[output_key] >= self.min_score) & (valid_dataframe[output_key] <= self.max_score)]
+        scores = valid_dataframe[output_key]
+        filtered_dataframe = valid_dataframe[scores.notna() & scores.between(self.min_score, self.max_score)]
         # Save the updated dataframe to the output file
         output_file = storage.write(filtered_dataframe)
         return output_key
