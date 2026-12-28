@@ -9,7 +9,7 @@
 | 优先级 / Priority | P1 |
 | 复现基线 / Reproduced on | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
 | 环境 / Environment | DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · Ray 2.61.0 · RayOrch 0.1.2 · 2 replicas |
-| 回归用例 / Regression | [`test/cpu_only/test_ray_source_location.py`](https://github.com/QIW9/DataFlow/blob/6d032a48c1a7b9e6da43a50566f79d51ec5a40f1/test/cpu_only/test_ray_source_location.py) |
+| 回归用例 / Regression | [`test/cpu_only/test_ray_source_location.py`](https://github.com/QIW9/DataFlow/blob/a378e073a1a494802db1c5c28b15c5d877336ec4/test/cpu_only/test_ray_source_location.py) |
 
 ## 复现步骤与实际结果
 
@@ -43,5 +43,5 @@ The following test IDs failed on the base. The wrapper succeeds when pytest repr
 
 ```text
 test/cpu_only/test_ray_source_location.py::test_ray_reports_logical_and_physical_rows_across_batches
-1 failed in 8.36s
+1 failed in 8.71s
 ```

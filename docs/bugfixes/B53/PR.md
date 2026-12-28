@@ -17,7 +17,7 @@
 
 ### 验证与兼容性
 
-在 2.21.0、3.0.0、3.2.0、4.0.0 的受测组合上六条本地路径都通过，另在干净环境安装 wheel 回归通过。2.20.0 仍缺 `LargeList`。没有执行远程数据集脚本或安装完整可选 GPU 组件。
+在 2.21.0、3.0.0、3.2.0、4.0.0 的受测组合上六条本地路径都通过，另在干净环境安装 wheel 回归通过。2.20.0 仍缺 `LargeList`。另跑仓库的公开 GSM8K 测试，Hugging Face 输出 7,473 行，与源数据逐条一致。ModelScope 要求执行第三方脚本，保持默认禁用，整例仍退出 1。未安装完整可选 GPU 组件。
 
 ## What changed and why
 
@@ -25,7 +25,7 @@ An unconstrained dependency allowed combinations incompatible with ModelScope or
 
 ### Verification and compatibility
 
-All six local routes passed with the tested 2.21.0, 3.0.0, 3.2.0 and 4.0.0 combinations and with a fresh wheel install. Version 2.20.0 still lacked `LargeList`. No remote dataset scripts or full optional GPU extras were run.
+All six local routes passed with the tested 2.21.0, 3.0.0, 3.2.0 and 4.0.0 combinations and with a fresh wheel install. Version 2.20.0 still lacked `LargeList`. In the separate public GSM8K test, all 7,473 Hugging Face records matched the source in order. The full test still exited with status 1 because ModelScope required third-party script execution, which stayed disabled. The full GPU extras were not installed.
 
 ## 回归 / Regression
 

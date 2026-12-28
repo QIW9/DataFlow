@@ -123,7 +123,7 @@
     },
     "B06": {
       "branch": "fix/b06-batch-wrapper",
-      "commit": "11fa30834e11b0b75821c31afd7250afec3f5c2a",
+      "commit": "a0512ae7471e9e511363d34f9010650b845af553",
       "test": "test/cpu_only/test_batch_wrapper.py",
       "base_args": [
         "test/cpu_only/test_batch_wrapper.py"
@@ -136,10 +136,12 @@
         "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[False-False]",
         "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[False-True]",
         "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-False]",
-        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-True]"
+        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-True]",
+        "test/cpu_only/test_batch_wrapper.py::test_evaluation_preserves_source_locations_inside_outer_batches[False]",
+        "test/cpu_only/test_batch_wrapper.py::test_evaluation_preserves_source_locations_inside_outer_batches[True]"
       ],
       "base_passed": 0,
-      "fixed_passed": 6
+      "fixed_passed": 8
     },
     "B07": {
       "branch": "fix/b07-empty-pipeline",
@@ -221,7 +223,7 @@
     },
     "B10": {
       "branch": "fix/b10-json-precision",
-      "commit": "e064761f4fb41fd893edf01a3d3b18eab59ae87a",
+      "commit": "ef3f0f30ff96bf97d636fd82eab2e0c23bbc6c8b",
       "test": "test/cpu_only/test_json_precision.py",
       "base_args": [
         "test/cpu_only/test_json_precision.py"
@@ -242,10 +244,20 @@
         "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[BatchedFileStorage-jsonl]",
         "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[StreamBatchedFileStorage-jsonl]",
         "test/cpu_only/test_json_precision.py::test_nested_weights_and_missing_values[jsonl]",
-        "test/cpu_only/test_json_precision.py::test_nested_weights_and_missing_values[json]"
+        "test/cpu_only/test_json_precision.py::test_nested_weights_and_missing_values[json]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[False-FileStorage-json]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[False-FileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[False-LazyFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[False-BatchedFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[False-StreamBatchedFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[True-FileStorage-json]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[True-FileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[True-LazyFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[True-BatchedFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_pandas_missing_weights_are_null_without_coercing_text[True-StreamBatchedFileStorage-jsonl]"
       ],
       "base_passed": 0,
-      "fixed_passed": 99
+      "fixed_passed": 109
     },
     "B11": {
       "branch": "fix/b11-lazy-snapshots",
@@ -316,7 +328,7 @@
     },
     "B14": {
       "branch": "fix/b14-ray-source-location",
-      "commit": "6d032a48c1a7b9e6da43a50566f79d51ec5a40f1",
+      "commit": "a378e073a1a494802db1c5c28b15c5d877336ec4",
       "test": "test/cpu_only/test_ray_source_location.py",
       "base_args": [
         "test/cpu_only/test_ray_source_location.py"

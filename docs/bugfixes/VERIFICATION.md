@@ -1,6 +1,6 @@
 # 测试环境与复现 / Test environment and replay
 
-[返回索引 / Index](README.md) · [合并检查 / Integration](INTEGRATION.md) · [用例与提交清单 / Case manifest](repro/cases.json)
+[返回索引 / Index](README.md) · [合并与复跑 / Integration and replay](INTEGRATION.md) · [用例与提交清单 / Case manifest](repro/cases.json)
 
 ## 如何读结果 / Reading the results
 
@@ -58,6 +58,8 @@ python "$tools/with_services.py" B03 --stage fixed
 python "$tools/with_services.py" B03 --suite
 ```
 
+多个修复同时应用时，请使用[合并版复跑说明](INTEGRATION.md)和 [combined.py](repro/combined.py)，它们会核对完整文件树。 / For the combined fixes, use the [integration guide](INTEGRATION.md) and [combined.py](repro/combined.py) to check the full Git tree.
+
 ### 3. 复用已启动的服务 / Reuse running services
 
 [服务启动器](repro/with_services.py)在临时目录中按需启动测试服务，退出时清理本次启动的进程。它使用[本地推理脚本](repro/models.py)和[回环 ClickHouse 配置](repro/clickhouse.xml)。已有匹配服务时，可以改用 [replay.py](repro/replay.py)，并按下表提供环境变量。请使用专门用于测试的本机实例。ClickHouse 用例会创建和删除随机命名的临时数据库。
@@ -79,5 +81,5 @@ The [launcher](repro/with_services.py) starts the needed services in a temporary
 - **存储与并行 / Storage and parallelism**　SQLite 3.42.0, sqlite-vec 0.1.9, ClickHouse 25.8.12.129, clickhouse-driver 0.2.11, Ray 2.61.0, RayOrch 0.1.2. MyScale 适配器使用本机 ClickHouse 原生接口。 / The MyScale adapter was exercised against native local ClickHouse.
 - **模型 / Models**　Qwen/Qwen2.5-0.5B-Instruct, sentence-transformers/all-MiniLM-L6-v2, HuggingFaceTB/SmolVLM-256M-Instruct, Transformers 4.57.6. [版本 / Revisions](repro/revisions.txt) · [文件校验 / Checksums](repro/models.sha256) · [资源准备 / Asset setup](repro/assets.sh)
 - **判据 / Test oracles**　按用例核对文件字节、行序、字段、响应、请求数、事务锁、来源位置、检查点和安装包内容。B30、B33 还使用可控响应覆盖难以稳定产生的边界值。模型生成文本可能随硬件或版本变化，检查关注调用与数据对应关系。 / Checks include file bytes, row order, fields, responses, call counts, locks, provenance, checkpoints and wheel contents. B30 and B33 supplement actual inference with controlled boundary replies. Generated text can vary across systems. The checks target request handling and data alignment.
-- **P0 跨版本验证 / P0 Python matrix**　B01–B06 均在 CPython 3.10.22、3.11.6、3.12.16、3.13.18 上复现基线故障，再分别通过各自分支的定向验证。四个版本中，每个版本按编号依次通过 2、79、77、51、45、6 项，包含重叠的已有测试。完整 CPU 与 API 测试选择使用 3.11.6。 / On CPython 3.10.22, 3.11.6, 3.12.16 and 3.13.18, B01–B06 each reproduced on the base and passed on its own fix branch. Each interpreter passed 2, 79, 77, 51, 45 and 6 targeted checks respectively, including overlapping existing tests. The full CPU and API selection uses 3.11.6.
-- **限制 / Limits**　没有使用 GPU、托管 MyScale 或外部商业模型服务。B53 的加载器回归使用相同的本机语料，未运行远程数据集脚本。B48 的四种 Python 版本安装检查只针对该项与两个示例。 / No GPU, managed MyScale or commercial model endpoint was used. B53 replays one local corpus without executing remote dataset scripts. B48's four-version installation matrix covers that fix and the two examples.
+- **P0 跨版本验证 / P0 Python matrix**　B01–B06 均在 CPython 3.10.22、3.11.6、3.12.16、3.13.18 上复现基线故障，再分别通过各自分支的定向验证。四个版本中，每个版本按编号依次通过 2、79、77、51、45、8 项，包含重叠的已有测试。55 个独立分支的完整 CPU 与 API 选择使用 3.11.6。[合并版](INTEGRATION.md)另有四个版本的结果。 / On CPython 3.10.22, 3.11.6, 3.12.16 and 3.13.18, B01–B06 each reproduced on the base and passed on its own fix branch. Each interpreter passed 2, 79, 77, 51, 45 and 8 targeted checks respectively, including overlapping existing tests. Each of the 55 independent branches ran the full CPU and API selection on 3.11.6. See the [combined tree](INTEGRATION.md) for the four-version results.
+- **限制 / Limits**　没有使用 GPU、Windows、托管 MyScale 或外部商业模型服务。B53 的定向测试使用相同的本机语料。另行运行的[公开数据测试](INTEGRATION.md)在 Hugging Face 上通过逐行对照，在 ModelScope 要求执行第三方脚本时失败。复跑工具不执行远程脚本。B48 的四种 Python 版本安装检查只针对该项与两个示例。 / No GPU, Windows installation, managed MyScale instance or commercial model endpoint was used. The targeted B53 run uses one local corpus. A separate [public dataset test](INTEGRATION.md) matched all rows from Hugging Face and failed when ModelScope required a third-party script. The replay tools leave remote scripts disabled. B48's four-version installation matrix covers that fix and the two examples.

@@ -17,7 +17,7 @@
 
 ### 验证与兼容性
 
-用独立原生客户端回查两库，两种顺序均仅第二库出现正确的小写值。使用本地 ClickHouse，未连接托管 MyScale。切换大量配置会保留多个池，部署时需考虑连接数。
+用独立原生客户端回查两库，两种顺序均仅第二库出现正确的小写值。另以 8 线程轮换 4 个数据库，每库 2 张表，重复 3 轮。基线每轮 80 次读、80 次写各仅 20 次正确，修复后每轮全部正确。每轮关闭 4 个池后重读均正确。使用本地 ClickHouse，未连接托管 MyScale。切换大量配置会保留多个池，部署时需考虑连接数。
 
 ## What changed and why
 
@@ -25,7 +25,7 @@ A module singleton retained the first client's default database. Look up pools u
 
 ### Verification and compatibility
 
-An independent native client found the correct lowercase value only in the second database in both orders. Testing used local ClickHouse. Managed MyScale was outside the run. Budget connections for multiple cached configurations.
+An independent native client found the correct lowercase value only in the second database in both orders. Three additional rounds used eight threads across four databases with two tables each. Only 20 of 80 reads and 20 of 80 writes per round were correct on the base. All matched after the fix, including reads after closing and reopening the four pools. Tests used local ClickHouse and excluded managed MyScale. Budget connections for multiple cached configurations.
 
 ## 回归 / Regression
 

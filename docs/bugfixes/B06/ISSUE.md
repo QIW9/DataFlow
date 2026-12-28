@@ -9,7 +9,7 @@
 | 优先级 / Priority | P0 |
 | 复现基线 / Reproduced on | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
 | 环境 / Environment | DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · pandas 2.3.3 · NumPy 1.26.4 · local filesystem |
-| 回归用例 / Regression | [`test/cpu_only/test_batch_wrapper.py`](https://github.com/QIW9/DataFlow/blob/11fa30834e11b0b75821c31afd7250afec3f5c2a/test/cpu_only/test_batch_wrapper.py) |
+| 回归用例 / Regression | [`test/cpu_only/test_batch_wrapper.py`](https://github.com/QIW9/DataFlow/blob/a0512ae7471e9e511363d34f9010650b845af553/test/cpu_only/test_batch_wrapper.py) |
 
 ## 复现步骤与实际结果
 
@@ -17,7 +17,7 @@
 
 ### 预期结果
 
-最终文件应只保留 1、3、5。新增评估列应独立生成并对应各自输入行。
+最终文件应只保留 1、3、5。新增评估列应独立生成并对应各自输入行。错误详情应保留全局行号，使用 JSONL 读取策略时还应指向原文件物理行。
 
 ## Steps and observed behavior
 
@@ -25,7 +25,7 @@ Wrap `ValidationFlagFilter` with batches of two for IDs 1–5, keeping odd IDs o
 
 ### Expected behavior
 
-The final file should contain IDs 1, 3 and 5 only. Each evaluation batch must produce its own output columns for its own input rows.
+The final file should contain IDs 1, 3 and 5 only. The evaluator should preserve each row and report its global number, along with its physical source line when the JSONL read policy is enabled.
 
 ## 基线复现 / Baseline replay
 
@@ -46,5 +46,7 @@ test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[F
 test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[False-True]
 test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-False]
 test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-True]
-4 failed in 1.04s
+test/cpu_only/test_batch_wrapper.py::test_evaluation_preserves_source_locations_inside_outer_batches[False]
+test/cpu_only/test_batch_wrapper.py::test_evaluation_preserves_source_locations_inside_outer_batches[True]
+6 failed in 1.02s
 ```

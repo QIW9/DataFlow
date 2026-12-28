@@ -8,19 +8,23 @@
 
 ## 审阅顺序 / Review order
 
-1. 先处理 B01–B06。使用同进程多库时优先 B01，使用本地文件时优先 B02。检查历史输出是否写错库、覆盖原件或丢行。修复无法还原已经丢失的数据。
+1. 先处理 B01–B06。六项合并后单独通过 848 项 CPU/API 测试。使用同进程多库时优先 B01，使用本地文件时优先 B02。检查历史输出是否写错库、覆盖原件或丢行。修复无法还原已经丢失的数据。
 2. 再按业务路径选择 P1、P2、P3。原审查共 6 项 P0、27 项 P1、18 项 P2 和 4 项 P3。O01–O11 是独立的性能和使用建议，保留在原报告中。
-3. 合并多项前请查看[冲突记录](INTEGRATION.md)，尤其是 `storage.py` 和 Markdown 转换器。所有分支都可以从共同基线单独审阅，无需先合入其他修复。
+3. 合并多项前请查看[冲突记录](INTEGRATION.md)，其中列出了有冲突的 14 对修复以及 55 项按编号合并时的处理方法。所有分支都可以从共同基线单独审阅，无需先合入其他修复。
 
-1. Start with B01–B06. Prioritize B01 for multiple databases in one process and B02 for local files. Check previous results for wrong destinations, overwritten originals or lost rows. Fixes cannot restore lost data.
+1. Start with B01–B06. These six changes together passed 848 CPU/API tests. Prioritize B01 for multiple databases in one process and B02 for local files. Check previous results for wrong destinations, overwritten originals or lost rows. Fixes cannot restore lost data.
 2. Then choose P1, P2 and P3 changes by workflow. The audit assigned 6 P0, 27 P1, 18 P2 and 4 P3 findings. O01–O11 remain separate performance and usage recommendations in the original report.
-3. Read the [merge notes](INTEGRATION.md) before combining changes, especially those touching `storage.py` and the Markdown converter. Each branch can be reviewed on the shared base independently.
+3. Read the [merge notes](INTEGRATION.md) before combining changes. They list the 14 conflicting pairs and describe the resolutions for merging all 55 fixes in order. Each branch can be reviewed on the shared base independently.
 
 ## 测试口径 / Scope of results
 
 最初审查针对 [`e3daeab`](https://github.com/OpenDCAI/DataFlow/tree/e3daeabb1953fd0496546224918512dd4c072c87)。修复前已在 fork 的更新基线上逐条复现 55 项，再按分支分别验证。下表列出基线中失败的针对性测试数和修复后通过的测试数。后者可能包含相关的项目已有测试。全部用例及精确提交可在[机器可读清单](repro/cases.json)中查阅。
 
 The initial audit covered [`e3daeab`](https://github.com/OpenDCAI/DataFlow/tree/e3daeabb1953fd0496546224918512dd4c072c87). All 55 issues were reproduced again on the newer fork baseline, then checked branch by branch. The table shows failing targeted cases on the base and passing checks on the fix. The latter may include related existing tests. See the [machine-readable manifest](repro/cases.json) for pinned commits and case IDs.
+
+**补充回归**　[55 个独立分支](SUITES.md)均通过完整的 `cpu or api` 选择。[合并版](INTEGRATION.md)在 Python 3.11 下通过 1,097 项，5 项未选中。扩大为 `not gpu` 后通过 1,101 项，包含 B55 的本机多轮请求。唯一未选中的外部数据集加载测试另行运行，Hugging Face 的 7,473 行逐条匹配。ModelScope 要求执行第三方脚本，保持禁用，整例未通过。
+
+**Additional checks**　[All 55 branches](SUITES.md) passed the full `cpu or api` selection independently. The [combined tree](INTEGRATION.md) passed 1,097 tests with 5 deselected under Python 3.11. The `not gpu` selection passed 1,101 tests including the live local conversation in B55. The one deselected test ran separately on public datasets. All 7,473 Hugging Face records matched. The test failed at the ModelScope step because third-party script execution stayed disabled.
 
 ## 数据完整性与恢复 / Data integrity and recovery
 
@@ -31,7 +35,7 @@ The initial audit covered [`e3daeab`](https://github.com/OpenDCAI/DataFlow/tree/
 | B03 · P0 | [含空行的 JSONL 跨读取方式恢复，丢行或重复<br>Switching JSONL readers during resume drops or duplicates records](B03/ISSUE.md) | [PR](B03/PR.md) · [`fix/b03-jsonl-resume`](https://github.com/QIW9/DataFlow/tree/fix/b03-jsonl-resume) · [54bb4ec](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...54bb4ecc6e1d495976fe0d7b10f01ea1ac7571bd) | 4 | 77 |
 | B04 · P0 | [关闭续跑重写文件后，旧清单能截断新结果<br>A stale checkpoint can truncate a recomputed file](B04/ISSUE.md) | [PR](B04/PR.md) · [`fix/b04-manifest-recompute`](https://github.com/QIW9/DataFlow/tree/fix/b04-manifest-recompute) · [6ef73fe](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...6ef73fe0546c62af14cc034a24bb418addf5d369) | 6 | 51 |
 | B05 · P0 | [流式追加 CSV 时主键与金额写入错误列<br>Streaming CSV appends can swap IDs and amounts](B05/ISSUE.md) | [PR](B05/PR.md) · [`fix/b05-csv-schema`](https://github.com/QIW9/DataFlow/tree/fix/b05-csv-schema) · [446f58f](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...446f58fc6578d9ba81b05407774d1342fc4e3965) | 2 | 45 |
-| B06 · P0 | [BatchWrapper 会恢复已过滤掉的行<br>BatchWrapper restores filtered rows and leaks columns into later batches](B06/ISSUE.md) | [PR](B06/PR.md) · [`fix/b06-batch-wrapper`](https://github.com/QIW9/DataFlow/tree/fix/b06-batch-wrapper) · [11fa308](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...11fa30834e11b0b75821c31afd7250afec3f5c2a) | 4 | 6 |
+| B06 · P0 | [BatchWrapper 会恢复已过滤掉的行<br>BatchWrapper restores filtered rows and leaks columns into later batches](B06/ISSUE.md) | [PR](B06/PR.md) · [`fix/b06-batch-wrapper`](https://github.com/QIW9/DataFlow/tree/fix/b06-batch-wrapper) · [a0512ae](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...a0512ae7471e9e511363d34f9010650b845af553) | 6 | 8 |
 
 ## 文件与流水线 / Files and pipelines
 
@@ -40,11 +44,11 @@ The initial audit covered [`e3daeab`](https://github.com/OpenDCAI/DataFlow/tree/
 | B07 · P1 | [全量过滤后，下游报错或继续暴露上轮结果<br>Empty stages can fail or leave a previous run's output in place](B07/ISSUE.md) | [PR](B07/PR.md) · [`fix/b07-empty-pipeline`](https://github.com/QIW9/DataFlow/tree/fix/b07-empty-pipeline) · [dd305f6](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...dd305f6a25d40e10652664555e9b26da975d49b5) | 6 | 68 |
 | B08 · P1 | [缺一个字段会使流式 QA 的结果取决于批大小<br>Sparse QA results depend on streaming batch size](B08/ISSUE.md) | [PR](B08/PR.md) · [`fix/b08-sparse-qa`](https://github.com/QIW9/DataFlow/tree/fix/b08-sparse-qa) · [5531df6](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...5531df68d0b3fbceb79791bb4e154bab652691b9) | 5 | 63 |
 | B09 · P1 | [含空值的长整数列合并两个不同 ID<br>Nullable integer columns collapse distinct large IDs](B09/ISSUE.md) | [PR](B09/PR.md) · [`fix/b09-nullable-integers`](https://github.com/QIW9/DataFlow/tree/fix/b09-nullable-integers) · [ec2be59](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...ec2be5971f180321a948b609e29af28c527f5e78) | 10 | 100 |
-| B10 · P1 | [写 JSON 和 JSONL 将非零小数写成零<br>JSON writers round nonzero weights to zero](B10/ISSUE.md) | [PR](B10/PR.md) · [`fix/b10-json-precision`](https://github.com/QIW9/DataFlow/tree/fix/b10-json-precision) · [e064761](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...e064761f4fb41fd893edf01a3d3b18eab59ae87a) | 7 | 99 |
+| B10 · P1 | [写 JSON 和 JSONL 将非零小数写成零<br>JSON writers round nonzero weights to zero](B10/ISSUE.md) | [PR](B10/PR.md) · [`fix/b10-json-precision`](https://github.com/QIW9/DataFlow/tree/fix/b10-json-precision) · [ef3f0f3](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...ef3f0f30ff96bf97d636fd82eab2e0c23bbc6c8b) | 17 | 109 |
 | B11 · P1 | [LazyFileStorage 后一步改动了上一步缓存<br>LazyFileStorage lets later operations mutate earlier snapshots](B11/ISSUE.md) | [PR](B11/PR.md) · [`fix/b11-lazy-snapshots`](https://github.com/QIW9/DataFlow/tree/fix/b11-lazy-snapshots) · [4fefb73](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...4fefb73ce6ffdd6f2a4d494df46cc4402d7e01aa) | 2 | 19 |
 | B12 · P1 | [同进程多个延迟写实例收到 SIGTERM 时仅写出最后一个<br>SIGTERM flushes only the last lazy writer](B12/ISSUE.md) | [PR](B12/PR.md) · [`fix/b12-lazy-signals`](https://github.com/QIW9/DataFlow/tree/fix/b12-lazy-signals) · [f3d452d](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...f3d452df4208cba17423798aeb3ce165c2fa5f02) | 2 | 21 |
 | B13 · P1 | [Parquet 回读后，多轮对话、ShareGPT 和 Alpaca 历史被误拒<br>Parquet list cells fail conversation validation](B13/ISSUE.md) | [PR](B13/PR.md) · [`fix/b13-parquet-lists`](https://github.com/QIW9/DataFlow/tree/fix/b13-parquet-lists) · [a74cbbc](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...a74cbbca4b9bafe99e149b072ddaadc0b3029a52) | 6 | 165 |
-| B14 · P1 | [Ray 并行评估丢掉源位置，错误全部指向局部第 2 行<br>Ray validation reports worker-local rows and loses source positions](B14/ISSUE.md) | [PR](B14/PR.md) · [`fix/b14-ray-source-location`](https://github.com/QIW9/DataFlow/tree/fix/b14-ray-source-location) · [6d032a4](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...6d032a48c1a7b9e6da43a50566f79d51ec5a40f1) | 1 | 45 |
+| B14 · P1 | [Ray 并行评估丢掉源位置，错误全部指向局部第 2 行<br>Ray validation reports worker-local rows and loses source positions](B14/ISSUE.md) | [PR](B14/PR.md) · [`fix/b14-ray-source-location`](https://github.com/QIW9/DataFlow/tree/fix/b14-ray-source-location) · [a378e07](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...a378e073a1a494802db1c5c28b15c5d877336ec4) | 1 | 45 |
 | B15 · P2 | [更换输出格式后，同一份 Excel 输入无法读取<br>Excel input support depends on the output extension](B15/ISSUE.md) | [PR](B15/PR.md) · [`fix/b15-excel-input`](https://github.com/QIW9/DataFlow/tree/fix/b15-excel-input) · [9168c15](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...9168c15eff29a0931f0f69b049c09c8d839dc708) | 2 | 27 |
 | B16 · P2 | [编译时漏检列表形式的输入键<br>Compilation overlooks missing columns in input key lists](B16/ISSUE.md) | [PR](B16/PR.md) · [`fix/b16-list-input-keys`](https://github.com/QIW9/DataFlow/tree/fix/b16-list-input-keys) · [d6707c7](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...d6707c7dd22e4813aff87c0dcd15cb221cb30295) | 1 | 21 |
 | B17 · P2 | [FileStorage.write([]) 访问空列表首项<br>Writing an empty list raises IndexError](B17/ISSUE.md) | [PR](B17/PR.md) · [`fix/b17-empty-list`](https://github.com/QIW9/DataFlow/tree/fix/b17-empty-list) · [66853da](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...66853dab4a0994d4bfdcf8f6afc458e9259190f9) | 8 | 44 |
