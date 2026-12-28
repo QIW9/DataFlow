@@ -95,10 +95,6 @@ class Text2SQL_CPUPipeline():
             config={
                 "root_path": self.db_root_path
             },
-            logger=None,
-            sql_execution_timeout = 2,
-            max_connections_per_db=100,
-            max_workers=100
         )
 
         self.sql_execution_filter_step1 = SQLExecutionFilter(
