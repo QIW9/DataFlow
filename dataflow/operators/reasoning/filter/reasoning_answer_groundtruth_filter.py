@@ -5,7 +5,6 @@ from dataflow import get_logger
 from dataflow.core import OperatorABC
 from typing import Literal
 from dataflow.utils.reasoning.math_verify_compat import parse, verify
-import pandas as pd
 
 @OPERATOR_REGISTRY.register()
 class ReasoningAnswerGroundTruthFilter(OperatorABC):
@@ -71,15 +70,14 @@ class ReasoningAnswerGroundTruthFilter(OperatorABC):
         self.gt_answer_key = input_gt_answer_key
 
         dataframe = storage.read("dataframe")
-        output = []
         answers = dataframe[self.test_answer_key]
         ground_truths = dataframe[self.gt_answer_key]
-        for i in range(len(answers)):
-            final_answer =  self.answer_extractor.extract_answer(answers[i], None)
-            if self.compare(final_answer, ground_truths[i]):
-                output.append(dataframe.iloc[i])
-        output = pd.DataFrame(output)
-        
+        matches = [
+            self.compare(self.answer_extractor.extract_answer(answer, None), truth)
+            for answer, truth in zip(answers, ground_truths)
+        ]
+        output = dataframe.iloc[matches]
+
         output_file = storage.write(output)
         self.logger.info(f"Filtered data saved to {output_file}")
 
