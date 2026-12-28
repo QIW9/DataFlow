@@ -11,7 +11,7 @@ import json
 from typing import Any, Dict, Literal, Generator
 import os
 import copy
-from dataflow.utils.jsonl_reader import JSONLReadPolicy
+from dataflow.utils.jsonl_reader import JSONLReadPolicy, read_jsonl_frame, records_frame
 
 
 def _clean_surrogates(obj: Any) -> Any:
@@ -33,6 +33,26 @@ def _clean_surrogates(obj: Any) -> Any:
         return _clean_surrogates(str(obj))
     except Exception:
         return obj
+
+
+def _read_json(path):
+    with open(path, encoding="utf-8") as stream:
+        decoded = json.load(stream)
+    if isinstance(decoded, list):
+        return records_frame(decoded)
+    # Retain pandas' support for column-oriented JSON.
+    return pd.read_json(path, dtype=False, convert_dates=False)
+
+
+def _clean_frame(data):
+    cleaned = data.map(_clean_surrogates)
+    for name in data.select_dtypes(include=["object"]).columns:
+        values = data[name]
+        if any(type(v) is int and abs(v) >= 2**53 for v in values):
+            cleaned[name] = pd.Series(
+                [_clean_surrogates(v) for v in values], index=data.index, dtype=object,
+            )
+    return cleaned
 
 
 class DataFlowStorage(ABC):
@@ -268,9 +288,9 @@ class LazyFileStorage(DataFlowStorage):
             raise FileNotFoundError(f"File {file_path} does not exist. Please check the path.")
         try:
             if file_type == "json":
-                return pd.read_json(file_path, dtype=False, convert_dates=False)
+                return _read_json(file_path)
             elif file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
+                return read_jsonl_frame(file_path)
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
@@ -355,7 +375,7 @@ class LazyFileStorage(DataFlowStorage):
         if isinstance(data, list):
             if len(data) > 0 and isinstance(data[0], dict):
                 cleaned_data = [_clean_surrogates(item) for item in data]
-                dataframe = pd.DataFrame(cleaned_data)
+                dataframe = records_frame(cleaned_data)
             else:
                 raise ValueError(f"Unsupported data type: {type(data[0]) if data else 'empty list'}")
         elif isinstance(data, pd.DataFrame):
@@ -363,7 +383,7 @@ class LazyFileStorage(DataFlowStorage):
             # replacement and exists since pandas 2.1, so keep a fallback for
             # environments that still run an older pandas.
             if hasattr(data, "map"):
-                dataframe = data.map(_clean_surrogates)
+                dataframe = _clean_frame(data)
             else:
                 dataframe = data.applymap(_clean_surrogates)
         else:
@@ -598,9 +618,9 @@ class FileStorage(DataFlowStorage):
         # Load file based on type
         try:
             if file_type == "json":
-                return pd.read_json(file_path, dtype=False, convert_dates=False)
+                return _read_json(file_path)
             elif file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
+                return read_jsonl_frame(file_path)
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
@@ -697,12 +717,12 @@ class FileStorage(DataFlowStorage):
             if len(data) > 0 and isinstance(data[0], dict):
                 # 清洗列表中的每个字典
                 cleaned_data = [_clean_surrogates(item) for item in data]
-                dataframe = pd.DataFrame(cleaned_data)
+                dataframe = records_frame(cleaned_data)
             else:
                 raise ValueError(f"Unsupported data type: {type(data[0])}")
         elif isinstance(data, pd.DataFrame):
             # 对DataFrame的每个元素进行清洗
-            dataframe = data.map(_clean_surrogates)
+            dataframe = _clean_frame(data)
         else:
             raise ValueError(f"Unsupported data type: {type(data)}")
 
@@ -1082,12 +1102,12 @@ class BatchedFileStorage(FileStorage):
             elif isinstance(data[0], dict):
                 # 清洗列表中的每个字典
                 cleaned_data = [_clean_surrogates(item) for item in data]
-                dataframe = pd.DataFrame(cleaned_data)
+                dataframe = records_frame(cleaned_data)
             else:
                 raise ValueError(f"Unsupported data type: {type(data[0])}")
         elif isinstance(data, pd.DataFrame):
             # 对DataFrame的每个元素进行清洗
-            dataframe = data.map(_clean_surrogates)
+            dataframe = _clean_frame(data)
         else:
             raise ValueError(f"Unsupported data type: {type(data)}")
 
@@ -1178,7 +1198,7 @@ class StreamBatchedFileStorage(BatchedFileStorage):
 
         try:
             if file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False)
+                return read_jsonl_frame(file_path, batchsize)
             elif file_type == "csv":
                 return pd.read_csv(file_path, chunksize=batchsize)
             return super()._load_local_file(file_path, file_type)

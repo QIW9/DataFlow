@@ -10,6 +10,42 @@ from pathlib import Path
 import pandas as pd
 
 
+def records_frame(rows, columns=None):
+    """Keep the Python integers before pandas can promote a sparse column to float."""
+    frame = pd.DataFrame(rows, columns=columns)
+    if not all(isinstance(row, dict) for row in rows):
+        return frame
+    large = {
+        key for row in rows for key, value in row.items()
+        if type(value) is int and abs(value) >= 2**53
+    }
+    for key in large.intersection(frame.columns):
+        # Rebuild from the decoded records, not the already rounded column.
+        values = [row.get(key) for row in rows]
+        frame[key] = pd.Series(values, index=frame.index, dtype=object)
+    return frame
+
+
+def read_jsonl_frame(path, batch_size=None):
+    """Read records with the stdlib decoder before pandas constructs numeric columns."""
+    def frames():
+        rows = []
+        with open(path, encoding="utf-8") as stream:
+            for index, line in enumerate(stream, 1):
+                if line.strip():
+                    rows.append(json.loads(line))
+                if batch_size and index % batch_size == 0:
+                    if rows:
+                        yield records_frame(rows)
+                    rows = []
+            if rows:
+                yield records_frame(rows)
+
+    if batch_size is not None:
+        return frames()
+    return next(frames(), pd.DataFrame())
+
+
 class JSONLReadPolicy:
     """Quarantine malformed records; publish one error ledger per source scan.
 
@@ -119,12 +155,12 @@ class JSONLReadPolicy:
             rows.append(row)
             locations.append(location)
             if len(rows) == batch_size:
-                frame = pd.DataFrame(rows, columns=report["keys"])
+                frame = records_frame(rows, columns=report["keys"])
                 frame.attrs["dataflow_source_locations"] = locations
                 yield frame
                 rows, locations = [], []
         if rows:
-            frame = pd.DataFrame(rows, columns=report["keys"])
+            frame = records_frame(rows, columns=report["keys"])
             frame.attrs["dataflow_source_locations"] = locations
             yield frame
         if self._identity(path) != identity:
