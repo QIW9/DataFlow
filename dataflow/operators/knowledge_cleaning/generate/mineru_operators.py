@@ -68,10 +68,8 @@ class MinerUABC(OperatorABC):
         if(url):
             downloaded=fetch_url(url)
             if not downloaded:
-                downloaded = "fail to fetch this url. Please check your Internet Connection or URL correctness"
-                with open(output_file,"w", encoding="utf-8") as f:
-                    f.write(downloaded)
-                return output_file
+                logger.error("URL fetch returned no content")
+                return ""
 
         elif(raw_file):
             with open(raw_file, "r", encoding='utf-8') as f:
@@ -81,11 +79,15 @@ class MinerUABC(OperatorABC):
 
         try:
             result=extract(downloaded, output_format="markdown", with_metadata=True)
+            if not result or not result.strip():
+                logger.error("No text extracted from document")
+                return ""
             logger.info(f"Extracted content is written into {output_file}")
             with open(output_file,"w", encoding="utf-8") as f:
                 f.write(result)
         except Exception as e:
             logger.error("Error during extract this file or link: %s", e)
+            return ""
 
         return output_file
 
