@@ -9,11 +9,11 @@
 | 优先级 / Priority | P0 |
 | 复现基线 / Reproduced on | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
 | 环境 / Environment | DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · pandas 2.3.3 · NumPy 1.26.4 · local filesystem |
-| 回归用例 / Regression | [`test/cpu_only/test_manifest_recompute.py`](https://github.com/QIW9/DataFlow/blob/7fcd81afbc614cdb1e5475534e81d48984d36120/test/cpu_only/test_manifest_recompute.py) |
+| 回归用例 / Regression | [`test/cpu_only/test_manifest_recompute.py`](https://github.com/QIW9/DataFlow/blob/6ef73fe0546c62af14cc034a24bb418addf5d369/test/cpu_only/test_manifest_recompute.py) |
 
 ## 复现步骤与实际结果
 
-先以 `min_words=2` 运行 `WordNumberFilter`，再将阈值改为 1 并关闭续跑，在同一前缀重算。第三次恢复首轮配置时，旧清单仍按原长度截断新文件。审计样本由 117 字节截至 68 字节，末行 JSON 损坏。
+先以 `min_words=2` 运行 `WordNumberFilter`，再将阈值改为 1 并关闭续跑，在同一前缀重算。第三次恢复首轮配置时，旧清单仍按原长度截断新文件。审计样本从 117 字节截到 68 字节，末行 JSON 损坏。切到 `LazyFileStorage` 重算并刷盘也能触发同样的截断。
 
 ### 预期结果
 
@@ -21,7 +21,7 @@
 
 ## Steps and observed behavior
 
-Run `WordNumberFilter` with `min_words=2`, recompute under the same prefix with threshold 1 and resume disabled, then resume the original settings. The stale manifest truncates the new output to its old length. The audit fixture shrank from 117 to 68 bytes and ended in invalid JSON.
+Run `WordNumberFilter` with `min_words=2`, recompute under the same prefix with threshold 1 and resume disabled, then resume the original settings. The stale manifest truncates the new output to its old length. The audit fixture shrank from 117 to 68 bytes and ended in invalid JSON. Switching to `LazyFileStorage` to recompute and flush the file also reproduced truncation.
 
 ### Expected behavior
 
@@ -45,5 +45,8 @@ The following test IDs failed on the base. The wrapper succeeds when pytest repr
 test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[FileStorage]
 test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[BatchedFileStorage]
 test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[StreamBatchedFileStorage]
-3 failed in 1.06s
+test/cpu_only/test_manifest_recompute.py::test_switch_to_lazy_storage_cannot_replace_checkpoint_file[True]
+test/cpu_only/test_manifest_recompute.py::test_switch_to_lazy_storage_cannot_replace_checkpoint_file[False]
+test/cpu_only/test_manifest_recompute.py::test_recompute_cannot_overwrite_a_hard_link_to_a_committed_file
+6 failed in 1.15s
 ```

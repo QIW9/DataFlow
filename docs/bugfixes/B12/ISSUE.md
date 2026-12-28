@@ -9,7 +9,7 @@
 | 优先级 / Priority | P1 |
 | 复现基线 / Reproduced on | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
 | 环境 / Environment | DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · POSIX · Python subprocess · SIGTERM |
-| 回归用例 / Regression | [`test/cpu_only/test_lazy_signals.py`](https://github.com/QIW9/DataFlow/blob/a51ed301f07e7d8f54706fbfeb0b4e66e58d807e/test/cpu_only/test_lazy_signals.py) |
+| 回归用例 / Regression | [`test/cpu_only/test_lazy_signals.py`](https://github.com/QIW9/DataFlow/blob/f3d452df4208cba17423798aeb3ce165c2fa5f02/test/cpu_only/test_lazy_signals.py) |
 
 ## 复现步骤与实际结果
 
@@ -44,5 +44,5 @@ The following test IDs failed on the base. The wrapper succeeds when pytest repr
 ```text
 test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[True]
 test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[False]
-2 failed in 1.99s
+2 failed, 2 passed in 3.39s
 ```

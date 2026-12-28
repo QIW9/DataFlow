@@ -9,11 +9,11 @@
 | 优先级 / Priority | P0 |
 | 复现基线 / Reproduced on | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
 | 环境 / Environment | DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · pandas 2.3.3 · NumPy 1.26.4 · local filesystem |
-| 回归用例 / Regression | [`test/cpu_only/test_protect_source.py`](https://github.com/QIW9/DataFlow/blob/2876ac3c80a1d12ec7a22fc1b5f713b6525ebb31/test/cpu_only/test_protect_source.py) |
+| 回归用例 / Regression | [`test/cpu_only/test_protect_source.py`](https://github.com/QIW9/DataFlow/blob/449b476b8804f86771d3745d7207dfc99efa3762/test/cpu_only/test_protect_source.py) |
 
 ## 复现步骤与实际结果
 
-在临时目录写入一行含 ABC 的 JSONL，构造 `FileStorage` 后直接 `write`。输入被新记录替换。即使先调 `step()`，若输入名是 `p_step1.jsonl`，目录相同且前缀为 `p`，小写算子仍会改写原件。请仅用临时副本复现。
+在临时目录写入一行含 ABC 的 JSONL，构造 `FileStorage` 后直接 `write`。输入被新记录替换。即使先调 `step()`，若输入名是 `p_step1.jsonl`，目录相同且前缀为 `p`，小写算子仍会改写原件。使用 `BatchWrapper(batch_cache=True)` 时，名为 `p_step0_batch0.jsonl` 或 `p_step0_batch1.jsonl` 的输入也会被中间缓存改写。请仅用临时副本复现。
 
 ### 预期结果
 
@@ -21,7 +21,7 @@
 
 ## Steps and observed behavior
 
-Write a disposable JSONL row containing ABC and call `FileStorage.write` before `step()`. The new record replaces the input. Even after `step()`, lowercasing rewrites the original if the input is `p_step1.jsonl` in the output directory with prefix `p`. Use a disposable copy.
+Write a disposable JSONL row containing ABC and call `FileStorage.write` before `step()`. The new record replaces the input. Even after `step()`, lowercasing rewrites the original if the input is `p_step1.jsonl` in the output directory with prefix `p`. With `BatchWrapper(batch_cache=True)`, intermediate caches can also overwrite inputs named `p_step0_batch0.jsonl` or `p_step0_batch1.jsonl`. Use a disposable copy.
 
 ### Expected behavior
 
@@ -56,5 +56,7 @@ test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-
 test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-LazyFileStorage]
 test/cpu_only/test_protect_source.py::test_source_aliases[symlink]
 test/cpu_only/test_protect_source.py::test_source_aliases[hardlink]
-14 failed, 4 passed in 1.10s
+test/cpu_only/test_protect_source.py::test_wrapper_batch_cache_cannot_overwrite_source[0]
+test/cpu_only/test_protect_source.py::test_wrapper_batch_cache_cannot_overwrite_source[1]
+16 failed, 4 passed, 2 warnings in 1.13s
 ```

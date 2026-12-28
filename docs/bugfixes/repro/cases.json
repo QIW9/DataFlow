@@ -20,7 +20,7 @@
     },
     "B02": {
       "branch": "fix/b02-protect-source",
-      "commit": "2876ac3c80a1d12ec7a22fc1b5f713b6525ebb31",
+      "commit": "449b476b8804f86771d3745d7207dfc99efa3762",
       "test": "test/cpu_only/test_protect_source.py",
       "base_args": [
         "test/cpu_only/test_protect_source.py"
@@ -30,7 +30,8 @@
         "test/cpu_only/test_lazy_file_storage_flush.py",
         "test/cpu_only/test_pipeline_whole_file_checkpoint.py",
         "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
-        "test/cpu_only/test_pipeline_compile_lifecycle.py"
+        "test/cpu_only/test_pipeline_compile_lifecycle.py",
+        "test/cpu_only/test_batch_wrapper_dummy_storage.py"
       ],
       "base_failures": [
         "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[no_step-FileStorage]",
@@ -46,10 +47,12 @@
         "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-StreamBatchedFileStorage]",
         "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-LazyFileStorage]",
         "test/cpu_only/test_protect_source.py::test_source_aliases[symlink]",
-        "test/cpu_only/test_protect_source.py::test_source_aliases[hardlink]"
+        "test/cpu_only/test_protect_source.py::test_source_aliases[hardlink]",
+        "test/cpu_only/test_protect_source.py::test_wrapper_batch_cache_cannot_overwrite_source[0]",
+        "test/cpu_only/test_protect_source.py::test_wrapper_batch_cache_cannot_overwrite_source[1]"
       ],
       "base_passed": 4,
-      "fixed_passed": 75
+      "fixed_passed": 79
     },
     "B03": {
       "branch": "fix/b03-jsonl-resume",
@@ -76,7 +79,7 @@
     },
     "B04": {
       "branch": "fix/b04-manifest-recompute",
-      "commit": "7fcd81afbc614cdb1e5475534e81d48984d36120",
+      "commit": "6ef73fe0546c62af14cc034a24bb418addf5d369",
       "test": "test/cpu_only/test_manifest_recompute.py",
       "base_args": [
         "test/cpu_only/test_manifest_recompute.py"
@@ -90,10 +93,13 @@
       "base_failures": [
         "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[FileStorage]",
         "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[BatchedFileStorage]",
-        "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[StreamBatchedFileStorage]"
+        "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[StreamBatchedFileStorage]",
+        "test/cpu_only/test_manifest_recompute.py::test_switch_to_lazy_storage_cannot_replace_checkpoint_file[True]",
+        "test/cpu_only/test_manifest_recompute.py::test_switch_to_lazy_storage_cannot_replace_checkpoint_file[False]",
+        "test/cpu_only/test_manifest_recompute.py::test_recompute_cannot_overwrite_a_hard_link_to_a_committed_file"
       ],
       "base_passed": 0,
-      "fixed_passed": 48
+      "fixed_passed": 51
     },
     "B05": {
       "branch": "fix/b05-csv-schema",
@@ -264,7 +270,7 @@
     },
     "B12": {
       "branch": "fix/b12-lazy-signals",
-      "commit": "a51ed301f07e7d8f54706fbfeb0b4e66e58d807e",
+      "commit": "f3d452df4208cba17423798aeb3ce165c2fa5f02",
       "test": "test/cpu_only/test_lazy_signals.py",
       "base_args": [
         "test/cpu_only/test_lazy_signals.py"
@@ -280,8 +286,8 @@
         "test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[True]",
         "test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[False]"
       ],
-      "base_passed": 0,
-      "fixed_passed": 19
+      "base_passed": 2,
+      "fixed_passed": 21
     },
     "B13": {
       "branch": "fix/b13-parquet-lists",

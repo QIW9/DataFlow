@@ -130,7 +130,11 @@ def replay(case, args):
         if args.stage in {"both", "fixed"}:
             run_pytest(case, "fixed", fixed, info["fixed_args"], env, fixed_python, info)
         if args.suite:
-            run_pytest(case, "suite", fixed, ["-m", "cpu or api"], env, fixed_python, info)
+            # B55's placeholder and URL belong only to its explicit conversation.
+            suite_env = env.copy()
+            for key in ("DF_API_KEY", "DF_API_URL", "DF_MODEL_NAME"):
+                suite_env.pop(key, None)
+            run_pytest(case, "suite", fixed, ["-m", "cpu or api"], suite_env, fixed_python, info)
     print(f"OK {case} {args.stage}", flush=True)
 
 

@@ -8,24 +8,24 @@
 |---|---|
 | 分支 / Branch | [`fix/b12-lazy-signals`](https://github.com/QIW9/DataFlow/tree/fix/b12-lazy-signals) |
 | 基线 / Base | [3de5207](https://github.com/QIW9/DataFlow/commit/3de520793fcf650d92444a3ab61b080a47891042) · `3de520793fcf650d92444a3ab61b080a47891042` |
-| 修复 / Head | [a51ed30](https://github.com/QIW9/DataFlow/commit/a51ed301f07e7d8f54706fbfeb0b4e66e58d807e) · `a51ed301f07e7d8f54706fbfeb0b4e66e58d807e` |
-| 改动 / Changes | [独立差异 / Compare commits](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...a51ed301f07e7d8f54706fbfeb0b4e66e58d807e) |
+| 修复 / Head | [f3d452d](https://github.com/QIW9/DataFlow/commit/f3d452df4208cba17423798aeb3ce165c2fa5f02) · `f3d452df4208cba17423798aeb3ce165c2fa5f02` |
+| 改动 / Changes | [独立差异 / Compare commits](https://github.com/QIW9/DataFlow/compare/3de520793fcf650d92444a3ab61b080a47891042...f3d452df4208cba17423798aeb3ce165c2fa5f02) |
 
 ## 修复说明
 
-逐实例注册会覆盖前一个信号处理器，弱引用还可能提前失效。统一退出回调，仅在有待保存数据时保留实例，逐个刷新并转交已有处理器。
+逐实例注册会覆盖前一个信号处理器，弱引用还可能提前失效。统一退出回调，逐个刷新待写实例，再转交已有处理器。同一存储的多个 `step()` 副本共用一个登记项，任一副本完成手动刷盘后都可释放它。
 
 ### 验证与兼容性
 
-POSIX 子进程释放局部引用后，正常退出和 `SIGTERM` 均写出三份正确文件，退出码分别为 0 和 −15。`SIGKILL`、断电或无法注册信号时无法保证刷盘。
+POSIX 子进程释放局部引用后，正常退出和 `SIGTERM` 均写出三份正确文件，退出码分别为 0 和 −15。另测 20 个实例手动刷盘，30 份文件逐一正确，40 个步骤副本全部释放。`SIGKILL`、断电或无法注册信号时无法保证刷盘。
 
 ## What changed and why
 
-Per-instance signal hooks replaced one another and weak references could expire. Share shutdown hooks, keep pending writers alive, flush each independently and chain the previous handler.
+Per-instance signal hooks replaced one another and weak references could expire. Share shutdown hooks, flush pending writers independently and chain the previous handler. Shallow `step()` copies share one registration that an explicit flush through any view can release.
 
 ### Verification and compatibility
 
-After local references were released, normal exit and `SIGTERM` both produced all three files. POSIX return codes were 0 and −15. There is no flush guarantee for `SIGKILL`, power loss or unavailable signal hooks.
+After local references were released, normal exit and `SIGTERM` both produced all three files. POSIX return codes were 0 and −15. Manually flushing 20 further stores produced 30 correct files and released all 40 step views. There is no flush guarantee for `SIGKILL`, power loss or unavailable signal hooks.
 
 ## 回归 / Regression
 
@@ -33,8 +33,8 @@ DataFlow 1.0.13 · Linux x86_64 · CPU · CPython 3.11.6 · POSIX · Python subp
 
 | 范围 / Scope | pytest |
 |---|---|
-| 基线复现 / Base reproduction | `2 failed in 1.99s` |
-| 修复及相关测试 / Fix and related checks | `19 passed in 8.99s` |
+| 基线复现 / Base reproduction | `2 failed, 2 passed in 3.39s` |
+| 修复及相关测试 / Fix and related checks | `21 passed in 9.30s` |
 
 从 `doc` 根目录运行以下命令，可复现故障并验证修复。两次运行的测试范围可在[清单](../repro/cases.json)中按 `B12` 核对。
 
@@ -52,5 +52,5 @@ python -B -m pytest -q -ra --tb=short -p no:cacheprovider test/cpu_only/test_laz
 
 ## 变更文件 / Changed files
 
-- [`dataflow/utils/storage.py`](https://github.com/QIW9/DataFlow/blob/a51ed301f07e7d8f54706fbfeb0b4e66e58d807e/dataflow/utils/storage.py)
-- [`test/cpu_only/test_lazy_signals.py`](https://github.com/QIW9/DataFlow/blob/a51ed301f07e7d8f54706fbfeb0b4e66e58d807e/test/cpu_only/test_lazy_signals.py)
+- [`dataflow/utils/storage.py`](https://github.com/QIW9/DataFlow/blob/f3d452df4208cba17423798aeb3ce165c2fa5f02/dataflow/utils/storage.py)
+- [`test/cpu_only/test_lazy_signals.py`](https://github.com/QIW9/DataFlow/blob/f3d452df4208cba17423798aeb3ce165c2fa5f02/test/cpu_only/test_lazy_signals.py)

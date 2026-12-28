@@ -4,22 +4,22 @@
 
 ## 选择单项 / Reviewing one fix
 
-每个 `fix/bNN-…` 分支都基于 `3de520793fcf650d92444a3ab61b080a47891042`。B29、B35、B36 各含一次补充提交。单独采用这三项时，请合入相应分支的完整变更。只摘取最新提交会漏掉首次修复。合入多个分支前，先在独立工作目录中试合并。`doc` 不参与产品代码合并。
+每个 `fix/bNN-…` 分支都基于 `3de520793fcf650d92444a3ab61b080a47891042`。B02、B04、B12、B29、B35、B36 各含一次补充提交。单独采用这六项时，请合入相应分支的完整变更。只摘取最新提交会漏掉首次修复。合入多个分支前，先在独立工作目录中试合并。`doc` 不参与产品代码合并。
 
-Each `fix/bNN-…` starts at `3de520793fcf650d92444a3ab61b080a47891042`. B29, B35 and B36 each include a follow-up commit. Take the complete branch diff for these three. Cherry-picking only the last commit misses the original fix. Try combinations in a separate worktree first. Keep `doc` out of application merges.
+Each `fix/bNN-…` starts at `3de520793fcf650d92444a3ab61b080a47891042`. B02, B04, B12, B29, B35 and B36 each include a follow-up commit. Take the complete branch diff for these six. Cherry-picking only the last commit misses the original fix. Try combinations in a separate worktree first. Keep `doc` out of application merges.
 
 以下只读示例显示 B02 的完整差异。 / This read-only example shows the full B02 change.
 
 ```bash
 base=3de520793fcf650d92444a3ab61b080a47891042
-git diff "$base" 2876ac3c80a1d12ec7a22fc1b5f713b6525ebb31
+git diff "$base" 449b476b8804f86771d3745d7207dfc99efa3762
 ```
 
 ## 冲突与处理 / Merge resolutions
 
-按编号升序在本地临时目录试合并。首次合入下列 7 个分支时有冲突，涉及两个文件。之后再合入 B29、B35、B36 的补充提交。顺序或基线不同，实际冲突可能不同。每一项的检查都应保留。冲突不能直接整文件选取其中一方。
+按编号升序在本地临时目录试合并。首次合入下列 7 个分支时有冲突，涉及两个文件。之后再合入 B29、B35、B36 及 B02、B04、B12 的补充提交。顺序或基线不同，实际冲突可能不同。每一项的检查都应保留。冲突不能直接整文件选取其中一方。
 
-Local integration proceeded in numeric order. Seven incoming branches produced conflicts across two files. Follow-up commits for B29, B35 and B36 were then included. A different order or base can change the conflict set. Preserve each behavior and its test when resolving overlapping edits.
+Local integration proceeded in numeric order. Seven incoming branches produced conflicts across two files. The follow-ups for B29, B35, B36, B02, B04 and B12 then merged cleanly. A different order or base can change the conflict set. Preserve each behavior and its test when resolving overlapping edits.
 
 ### `dataflow/utils/storage.py`
 
@@ -40,16 +40,30 @@ Local integration proceeded in numeric order. Seven incoming branches produced c
 
 ## 合并版验证 / Combined-tree verification
 
-- 文件树 / Git tree　`7802c37cc2b08ef82fabe178828695d8979059d2`
-- 与基线差异 / Diff against base　111 files, 3,659 insertions, 438 deletions.
-- CI 测试选择 / CI selection　`1078 passed, 5 deselected, 23 warnings in 245.58s`
-- 定向联合运行 / Joint targeted run　`285 passed, 3 warnings in 143.83s`
-- 本机多轮对话 / Separate loopback conversation　`1 passed in 23.09s`
-- 从源码目录外测试已安装 wheel / Installed wheel outside the source tree　`17 passed in 27.04s`
+- 文件树 / Git tree　`32de82fe6fa9ab3c987721d0a8563b037880bfd2`
+- 与基线差异 / Diff against base　111 files, 3,755 insertions, 440 deletions.
+- CI 测试选择 / CI selection　`1085 passed, 5 deselected, 23 warnings in 220.18s`
+- 定向联合运行 / Joint targeted run　`292 passed, 3 warnings in 130.24s`
+- 本机多轮对话 / Separate loopback conversation　`1 passed in 17.00s`
+- 从源码目录外测试已安装 wheel / Installed wheel outside the source tree　`17 passed in 26.91s`
 
 上述结果来自不同且有重叠的运行。联合定向测试涵盖 B01–B53 中除 B14 外的测试，加上 B54 相关文件。B14 由完整 CPU/API 选择和独立分支的真实 Ray 进程验证。另以 `dataflow init` 生成并运行训练和对话数据准备示例。整合测试完成后没有向远端添加合并分支。
 
 These runs have overlapping coverage. The joint targeted run includes B01–B53 except B14 plus B54's related files. Real Ray processes covered B14 in the full selection and its independent run. The installed CLI also initialized and ran both data preparation examples. The combined tree is local only.
+
+### 选择范围 / Selected and deselected tests
+
+用反向标记 `-m 'not cpu and not api' --collect-only` 核对了 5 个未选中项。三个未标记的本机测试在联合运行中通过，B55 在本机推理服务上单独通过。仅标注 `gpu` 的 `test_remote_data_loader` 未运行，它会访问外部数据集。B53 另用本机语料覆盖两种加载器。项目的 `pytest.ini` 还排除了若干脚本，不计入收集数。
+
+The inverse marker selection `-m 'not cpu and not api' --collect-only` identified five deselections. Three unmarked local tests passed in the joint run, and B55 passed separately against the local model server. The remaining test, `test_remote_data_loader`, carries the `gpu` mark and would contact external datasets. B53 exercised both loaders with a local corpus. Scripts excluded by the repository's `pytest.ini` are outside the collection count.
+
+| 未选中项 / Deselected test | 实际处理 / Coverage |
+|---|---|
+| `test_copy.py::test_copy_methods` | 联合通过 / Joint run passed |
+| `test_copy_weak_ref.py::test_custom_deepcopy` | 联合通过 / Joint run passed |
+| `test_dataframe_col.py::test_dataframe_columns` | 联合通过 / Joint run passed |
+| `test_API_conversations.py::test_openai_serving` | [B55](B55/PR.md) 本地 Qwen / Local Qwen passed |
+| `test_remote_load.py::test_remote_data_loader` | 未执行远端路径 / Remote route untested |
 
 ## 可选离线补丁 / Optional offline patch
 
@@ -60,7 +74,7 @@ The separately supplied `DataFlow-combined.patch` includes the 55 fixes and thei
 ```bash
 base=3de520793fcf650d92444a3ab61b080a47891042
 patch="$PWD/DataFlow-combined.patch"
-printf '%s  %s\n' 1db947964931cde793e5ba8573a555473dabc42f39100d197e95fcae91f2a904 "$patch" | sha256sum -c -
+printf '%s  %s\n' 9b98ecb955316240b365f903d0ec8aaea30771eaa8704a585898b38a77923256 "$patch" | sha256sum -c -
 git worktree add --detach ../DataFlow-combined "$base"
 git -C ../DataFlow-combined apply --index --check --whitespace=error "$patch"
 git -C ../DataFlow-combined apply --index --whitespace=error "$patch"
