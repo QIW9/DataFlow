@@ -1,17 +1,15 @@
 import os
-from dataflow.serving import APILLMServing_request  # 根据你的实际路径修改
+from dataflow.serving import APILLMServing_request
 
 
 def test_openai_serving():
-    # 检查 API_KEY 是否存在
-    if "API_KEY" not in os.environ:
-        raise RuntimeError("请先设置环境变量 API_KEY，例如：export API_KEY='sk-xxx'")
+    if not os.environ.get("DF_API_KEY"):
+        raise RuntimeError("请先设置环境变量 DF_API_KEY")
 
-    # 初始化 Serving
+    # Use the client's default endpoint unless a compatible endpoint is specified.
     serving = APILLMServing_request(
-        # api_url="https://api.openai.com/v1/chat/completions",
-        api_url="http://123.129.219.111:3000/v1/chat/completions",
-        model_name="gpt-4o"
+        api_url=os.environ.get("DF_API_URL", "https://api.openai.com/v1/chat/completions"),
+        model_name=os.environ.get("DF_MODEL_NAME", "gpt-4o"),
     )
 
     # 多轮对话输入（格式为 list[list[dict]]）
@@ -23,7 +21,10 @@ def test_openai_serving():
     ]]
 
     # 调用接口
-    responses = serving.generate_from_conversations(conversations)
+    try:
+        responses = serving.generate_from_conversations(conversations)
+    finally:
+        serving.cleanup()
 
     # 打印结果
     print("输入对话：")
