@@ -1,4 +1,5 @@
 import os
+import shutil
 import torch
 import platform
 from colorama import init, Fore, Style
@@ -20,8 +21,11 @@ def get_env_info():
         "Platform": platform.platform(),
         "Python version": platform.python_version(),
         "PyTorch version": torch.__version__,
-        "Torchvision version": torch.__version__,
     }
+    try:
+        info["Torchvision version"] = importlib.metadata.version("torchvision")
+    except importlib.metadata.PackageNotFoundError:
+        info["Torchvision version"] = "not installed"
     if is_torch_cuda_available():
         info["PyTorch version"] += " (GPU)"
         info["GPU type"] = torch.cuda.get_device_name()
@@ -64,20 +68,18 @@ def get_env_info():
 
     try:
         import subprocess
-        # get the dir of imdlbenco package
-        imdlbenco_dir = os.path.dirname(os.path.abspath(__file__))
-        # move to this dir and get the git commit hash in a subprocess
-        # but don't change the current working directory
-        os.chdir(imdlbenco_dir)
-        commit_info = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+        commit_info = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=os.path.dirname(os.path.abspath(__file__)),
+            capture_output=True, text=True, check=True,
+        )
         commit_hash = commit_info.stdout.strip()
         info["Git commit"] = commit_hash
     except Exception:
         pass
     
-    print(Fore.BLUE + "=" * os.get_terminal_size().columns + Style.RESET_ALL)
+    print(Fore.BLUE + "=" * shutil.get_terminal_size(fallback=(80, 24)).columns + Style.RESET_ALL)
     print("\n" + "\n".join([f"- {key}: {value}" for key, value in info.items()]) + "\n")
-    print(Fore.BLUE + "=" * os.get_terminal_size().columns + Style.RESET_ALL)
+    print(Fore.BLUE + "=" * shutil.get_terminal_size(fallback=(80, 24)).columns + Style.RESET_ALL)
 
 def cli_env():
     get_env_info()
