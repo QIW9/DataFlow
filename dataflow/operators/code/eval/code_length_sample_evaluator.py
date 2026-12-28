@@ -122,7 +122,9 @@ class CodeLengthSampleEvaluator(OperatorABC):
         self.logger.info(f"Evaluating {self.score_name}...")
         
         for _, row in dataframe.iterrows():
-            sample = row[input_key] if isinstance(row[input_key], dict) else {"lines": row[input_key], "language": "unknown"}
+            sample = row[input_key]
+            if not isinstance(sample, dict):
+                sample = {"lines": sample, "language": row.get("language", "unknown")}
             scores = self._score_func(sample)
             scores_list.append(scores)
         
