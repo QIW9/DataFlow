@@ -1,0 +1,1132 @@
+{
+  "base": "3de520793fcf650d92444a3ab61b080a47891042",
+  "cases": {
+    "B01": {
+      "branch": "fix/b01-myscale-pool",
+      "commit": "5f703425a194e0690c0212f41ced280f8ec13746",
+      "test": "test/cpu_only/test_myscale_pool.py",
+      "base_args": [
+        "test/cpu_only/test_myscale_pool.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_myscale_pool.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_myscale_pool.py::test_databases_do_not_share_session_state[False]",
+        "test/cpu_only/test_myscale_pool.py::test_databases_do_not_share_session_state[True]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B02": {
+      "branch": "fix/b02-protect-source",
+      "commit": "2876ac3c80a1d12ec7a22fc1b5f713b6525ebb31",
+      "test": "test/cpu_only/test_protect_source.py",
+      "base_args": [
+        "test/cpu_only/test_protect_source.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_protect_source.py",
+        "test/cpu_only/test_lazy_file_storage_flush.py",
+        "test/cpu_only/test_pipeline_whole_file_checkpoint.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
+        "test/cpu_only/test_pipeline_compile_lifecycle.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[no_step-FileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[no_step-BatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[no_step-StreamBatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[no_step-LazyFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[manual-FileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[manual-BatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[manual-StreamBatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[manual-LazyFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-FileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-BatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-StreamBatchedFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_bytes_are_preserved[automatic-LazyFileStorage]",
+        "test/cpu_only/test_protect_source.py::test_source_aliases[symlink]",
+        "test/cpu_only/test_protect_source.py::test_source_aliases[hardlink]"
+      ],
+      "base_passed": 4,
+      "fixed_passed": 75
+    },
+    "B03": {
+      "branch": "fix/b03-jsonl-resume",
+      "commit": "54bb4ecc6e1d495976fe0d7b10f01ea1ac7571bd",
+      "test": "test/cpu_only/test_jsonl_resume.py",
+      "base_args": [
+        "test/cpu_only/test_jsonl_resume.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_jsonl_resume.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint_formats.py",
+        "test/cpu_only/test_stream_storage_record_contract.py",
+        "test/cpu_only/test_stream_storage_batch_index.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_jsonl_resume.py::test_resume_cross_reader_with_blank_lines[True-True]",
+        "test/cpu_only/test_jsonl_resume.py::test_resume_cross_reader_with_blank_lines[True-False]",
+        "test/cpu_only/test_jsonl_resume.py::test_resume_cross_reader_with_blank_lines[False-True]",
+        "test/cpu_only/test_jsonl_resume.py::test_resume_cross_reader_with_blank_lines[False-False]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 77
+    },
+    "B04": {
+      "branch": "fix/b04-manifest-recompute",
+      "commit": "7fcd81afbc614cdb1e5475534e81d48984d36120",
+      "test": "test/cpu_only/test_manifest_recompute.py",
+      "base_args": [
+        "test/cpu_only/test_manifest_recompute.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_manifest_recompute.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
+        "test/cpu_only/test_pipeline_whole_file_checkpoint.py",
+        "test/cpu_only/test_pipeline_compile_lifecycle.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[FileStorage]",
+        "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[BatchedFileStorage]",
+        "test/cpu_only/test_manifest_recompute.py::test_legacy_rerun_cannot_invalidate_committed_output[StreamBatchedFileStorage]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 48
+    },
+    "B05": {
+      "branch": "fix/b05-csv-schema",
+      "commit": "446f58fc6578d9ba81b05407774d1342fc4e3965",
+      "test": "test/cpu_only/test_csv_schema.py",
+      "base_args": [
+        "test/cpu_only/test_csv_schema.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_csv_schema.py",
+        "test/cpu_only/test_batched_storage_zero_row_contract.py",
+        "test/cpu_only/test_storage_format_contract.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint_formats.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_csv_schema.py::test_streaming_csv_keeps_field_names_and_missing_cells",
+        "test/cpu_only/test_csv_schema.py::test_extra_column_does_not_append_an_invalid_row"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 45
+    },
+    "B06": {
+      "branch": "fix/b06-batch-wrapper",
+      "commit": "11fa30834e11b0b75821c31afd7250afec3f5c2a",
+      "test": "test/cpu_only/test_batch_wrapper.py",
+      "base_args": [
+        "test/cpu_only/test_batch_wrapper.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_batch_wrapper.py",
+        "test/cpu_only/test_batch_wrapper_dummy_storage.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[False-False]",
+        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[False-True]",
+        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-False]",
+        "test/cpu_only/test_batch_wrapper.py::test_wrapped_outputs_equal_direct_outputs[True-True]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 6
+    },
+    "B07": {
+      "branch": "fix/b07-empty-pipeline",
+      "commit": "dd305f6a25d40e10652664555e9b26da975d49b5",
+      "test": "test/cpu_only/test_empty_pipeline.py",
+      "base_args": [
+        "test/cpu_only/test_empty_pipeline.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_empty_pipeline.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
+        "test/cpu_only/test_pipeline_whole_file_checkpoint.py",
+        "test/cpu_only/test_batched_storage_zero_row_contract.py",
+        "test/cpu_only/test_pipeline_compile_lifecycle.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[False-FileStorage]",
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[False-BatchedFileStorage]",
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[False-StreamBatchedFileStorage]",
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[True-FileStorage]",
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[True-BatchedFileStorage]",
+        "test/cpu_only/test_empty_pipeline.py::test_empty_stage_is_published_even_on_rerun[True-StreamBatchedFileStorage]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 68
+    },
+    "B08": {
+      "branch": "fix/b08-sparse-qa",
+      "commit": "5531df68d0b3fbceb79791bb4e154bab652691b9",
+      "test": "test/cpu_only/test_sparse_qa.py",
+      "base_args": [
+        "test/cpu_only/test_sparse_qa.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_sparse_qa.py",
+        "test/cpu_only/test_stream_storage_record_contract.py",
+        "test/cpu_only/test_jsonl_read_policy.py",
+        "test/cpu_only/test_stream_storage_batch_index.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_sparse_qa.py::test_missing_value_is_local_to_one_record[1-0]",
+        "test/cpu_only/test_sparse_qa.py::test_missing_value_is_local_to_one_record[1-1]",
+        "test/cpu_only/test_sparse_qa.py::test_missing_value_is_local_to_one_record[1-2]",
+        "test/cpu_only/test_sparse_qa.py::test_missing_value_is_local_to_one_record[3-0]",
+        "test/cpu_only/test_sparse_qa.py::test_sparse_numeric_json_keys_stay_strings"
+      ],
+      "base_passed": 2,
+      "fixed_passed": 63
+    },
+    "B09": {
+      "branch": "fix/b09-nullable-integers",
+      "commit": "ec2be5971f180321a948b609e29af28c527f5e78",
+      "test": "test/cpu_only/test_nullable_integers.py",
+      "base_args": [
+        "test/cpu_only/test_nullable_integers.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_nullable_integers.py",
+        "test/cpu_only/test_json_storage_value_types.py",
+        "test/cpu_only/test_jsonl_read_policy.py",
+        "test/cpu_only/test_storage_array_cells.py",
+        "test/cpu_only/test_stream_storage_record_contract.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[False-FileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[False-LazyFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[False-BatchedFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[False-StreamBatchedFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[True-FileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[True-LazyFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[True-BatchedFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_numeric_ids_survive_a_text_only_pipeline[True-StreamBatchedFileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_json_array_with_sparse_integer_ids[FileStorage]",
+        "test/cpu_only/test_nullable_integers.py::test_json_array_with_sparse_integer_ids[LazyFileStorage]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 100
+    },
+    "B10": {
+      "branch": "fix/b10-json-precision",
+      "commit": "e064761f4fb41fd893edf01a3d3b18eab59ae87a",
+      "test": "test/cpu_only/test_json_precision.py",
+      "base_args": [
+        "test/cpu_only/test_json_precision.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_json_precision.py",
+        "test/cpu_only/test_json_storage_value_types.py",
+        "test/cpu_only/test_jsonl_read_policy.py",
+        "test/cpu_only/test_storage_array_cells.py",
+        "test/cpu_only/test_stream_storage_record_contract.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py",
+        "test/cpu_only/test_lazy_file_storage_two_flush_order.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[FileStorage-json]",
+        "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[FileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[LazyFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[BatchedFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_float_round_trip_after_lowercasing[StreamBatchedFileStorage-jsonl]",
+        "test/cpu_only/test_json_precision.py::test_nested_weights_and_missing_values[jsonl]",
+        "test/cpu_only/test_json_precision.py::test_nested_weights_and_missing_values[json]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 99
+    },
+    "B11": {
+      "branch": "fix/b11-lazy-snapshots",
+      "commit": "4fefb73ce6ffdd6f2a4d494df46cc4402d7e01aa",
+      "test": "test/cpu_only/test_lazy_snapshots.py",
+      "base_args": [
+        "test/cpu_only/test_lazy_snapshots.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_lazy_snapshots.py",
+        "test/cpu_only/test_lazy_file_storage_flush.py",
+        "test/cpu_only/test_lazy_file_storage_flush_concurrency.py",
+        "test/cpu_only/test_lazy_storage_dataframe_write.py",
+        "test/cpu_only/test_lazy_file_storage_two_flush_order.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_lazy_snapshots.py::test_each_lazy_step_keeps_its_own_snapshot",
+        "test/cpu_only/test_lazy_snapshots.py::test_mutating_a_nested_read_does_not_change_cache"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 19
+    },
+    "B12": {
+      "branch": "fix/b12-lazy-signals",
+      "commit": "a51ed301f07e7d8f54706fbfeb0b4e66e58d807e",
+      "test": "test/cpu_only/test_lazy_signals.py",
+      "base_args": [
+        "test/cpu_only/test_lazy_signals.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_lazy_signals.py",
+        "test/cpu_only/test_lazy_file_storage_flush.py",
+        "test/cpu_only/test_lazy_file_storage_flush_concurrency.py",
+        "test/cpu_only/test_lazy_storage_dataframe_write.py",
+        "test/cpu_only/test_lazy_file_storage_two_flush_order.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[True]",
+        "test/cpu_only/test_lazy_signals.py::test_lazy_writers_share_a_shutdown_hook[False]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 19
+    },
+    "B13": {
+      "branch": "fix/b13-parquet-lists",
+      "commit": "a74cbbca4b9bafe99e149b072ddaadc0b3029a52",
+      "test": "test/cpu_only/test_parquet_lists.py",
+      "base_args": [
+        "test/cpu_only/test_parquet_lists.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_parquet_lists.py",
+        "test/cpu_only/test_storage_array_cells.py",
+        "test/cpu_only/test_training_conversations.py",
+        "test/cpu_only/test_training_data_preparation.py",
+        "test/cpu_only/test_storage_format_contract.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[messages-FileStorage]",
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[messages-LazyFileStorage]",
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[conversations-FileStorage]",
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[conversations-LazyFileStorage]",
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[history-FileStorage]",
+        "test/cpu_only/test_parquet_lists.py::test_list_cells_reach_the_actual_validator[history-LazyFileStorage]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 165
+    },
+    "B14": {
+      "branch": "fix/b14-ray-source-location",
+      "commit": "6d032a48c1a7b9e6da43a50566f79d51ec5a40f1",
+      "test": "test/cpu_only/test_ray_source_location.py",
+      "base_args": [
+        "test/cpu_only/test_ray_source_location.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_ray_source_location.py",
+        "test/cpu_only/test_training_operator_standardization.py",
+        "test/cpu_only/test_jsonl_read_policy.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_ray_source_location.py::test_ray_reports_logical_and_physical_rows_across_batches"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 45
+    },
+    "B15": {
+      "branch": "fix/b15-excel-input",
+      "commit": "9168c15eff29a0931f0f69b049c09c8d839dc708",
+      "test": "test/cpu_only/test_excel_input.py",
+      "base_args": [
+        "test/cpu_only/test_excel_input.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_excel_input.py",
+        "test/cpu_only/test_storage_format_contract.py",
+        "test/cpu_only/test_pipeline_whole_file_checkpoint.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_excel_input.py::test_excel_input_is_independent_of_cache_format[csv]",
+        "test/cpu_only/test_excel_input.py::test_excel_input_is_independent_of_cache_format[jsonl]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 27
+    },
+    "B16": {
+      "branch": "fix/b16-list-input-keys",
+      "commit": "d6707c7dd22e4813aff87c0dcd15cb221cb30295",
+      "test": "test/cpu_only/test_list_input_keys.py",
+      "base_args": [
+        "test/cpu_only/test_list_input_keys.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_list_input_keys.py",
+        "test/cpu_only/test_pipeline_compile_lifecycle.py",
+        "test/cpu_only/test_dedup_single_input_keys.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_list_input_keys.py::test_list_keys_checked_before_any_writes"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 21
+    },
+    "B17": {
+      "branch": "fix/b17-empty-list",
+      "commit": "66853dab4a0994d4bfdcf8f6afc458e9259190f9",
+      "test": "test/cpu_only/test_empty_list.py",
+      "base_args": [
+        "test/cpu_only/test_empty_list.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_empty_list.py",
+        "test/cpu_only/test_batched_storage_zero_row_contract.py",
+        "test/cpu_only/test_lazy_storage_dataframe_write.py",
+        "test/cpu_only/test_storage_format_contract.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[json-FileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[json-LazyFileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[jsonl-FileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[jsonl-LazyFileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[csv-FileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[csv-LazyFileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[parquet-FileStorage]",
+        "test/cpu_only/test_empty_list.py::test_empty_list_publishes_readable_zero_rows[parquet-LazyFileStorage]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 44
+    },
+    "B18": {
+      "branch": "fix/b18-code-row-alignment",
+      "commit": "229df9ba3ad259e3ae8f318bf4d3301654396f97",
+      "test": "test/cpu_only/test_code_row_alignment.py",
+      "base_args": [
+        "test/cpu_only/test_code_row_alignment.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_code_row_alignment.py",
+        "test/cpu_only/test_code_file_type_content_filter.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeAutoGeneratedSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeAutoGeneratedFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeLengthSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeLengthSampleFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeDocumentQualitySampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeDocumentQualityFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeEncodedDataSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeEncodedDataFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeTextCompositionSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index0-CodeTextCompositionFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeAutoGeneratedSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeAutoGeneratedFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeLengthSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeLengthSampleFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeDocumentQualitySampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeDocumentQualityFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeTextCompositionSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index1-CodeTextCompositionFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeAutoGeneratedSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeAutoGeneratedFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeLengthSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeLengthSampleFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeDocumentQualitySampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeDocumentQualityFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeEncodedDataSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeEncodedDataFilter]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeTextCompositionSampleEvaluator]",
+        "test/cpu_only/test_code_row_alignment.py::test_scores_follow_the_input_rows[index2-CodeTextCompositionFilter]"
+      ],
+      "base_passed": 2,
+      "fixed_passed": 33
+    },
+    "B19": {
+      "branch": "fix/b19-code-language",
+      "commit": "11f96ac28336a096b32cf80802c24b5c31096d81",
+      "test": "test/cpu_only/test_code_language.py",
+      "base_args": [
+        "test/cpu_only/test_code_language.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_code_language.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_code_language.py::test_language_controls_length_thresholds[lines]",
+        "test/cpu_only/test_code_language.py::test_language_controls_length_thresholds[custom]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 3
+    },
+    "B20": {
+      "branch": "fix/b20-boxed-answer",
+      "commit": "19a71b7ee9774e84e495211d7f45c0f520c1da1f",
+      "test": "test/cpu_only/test_boxed_answer.py",
+      "base_args": [
+        "test/cpu_only/test_boxed_answer.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_boxed_answer.py",
+        "test/cpu_only/test_reasoning_answer_pipeline_root_filter.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_boxed_answer.py::test_keep_only_well_formed_boxed_answers[None]",
+        "test/cpu_only/test_boxed_answer.py::test_keep_only_well_formed_boxed_answers[index1]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 6
+    },
+    "B21": {
+      "branch": "fix/b21-category-counts",
+      "commit": "2c1de9fef06c42283cd3044bebf9ad547b585732",
+      "test": "test/cpu_only/test_category_counts.py",
+      "base_args": [
+        "test/cpu_only/test_category_counts.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_category_counts.py",
+        "test/cpu_only/test_category_fuzzy_match.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_category_counts.py::test_category_counts_are_scoped_to_each_primary[keys0]",
+        "test/cpu_only/test_category_counts.py::test_category_counts_are_scoped_to_each_primary[keys1]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 10
+    },
+    "B22": {
+      "branch": "fix/b22-truth-index",
+      "commit": "d2525cf454301a1f6fe6b6b866d062a7f97b5882",
+      "test": "test/cpu_only/test_truth_index.py",
+      "base_args": [
+        "test/cpu_only/test_truth_index.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_truth_index.py",
+        "test/cpu_only/test_reasoning_answer_pipeline_root_filter.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_truth_index.py::test_compare_answers_on_the_same_row[index1]",
+        "test/cpu_only/test_truth_index.py::test_compare_answers_on_the_same_row[index2]",
+        "test/cpu_only/test_truth_index.py::test_compare_answers_on_the_same_row[index3]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 8
+    },
+    "B23": {
+      "branch": "fix/b23-short-ngram",
+      "commit": "cc5df2d91241c31cd707d7023a8d038b78805b77",
+      "test": "test/cpu_only/test_short_ngram.py",
+      "base_args": [
+        "test/cpu_only/test_short_ngram.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_short_ngram.py",
+        "test/cpu_only/test_dedup_single_input_keys.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_short_ngram.py::test_short_texts_use_whole_values[3]",
+        "test/cpu_only/test_short_ngram.py::test_short_texts_use_whole_values[5]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 7
+    },
+    "B24": {
+      "branch": "fix/b24-ccnet-fields",
+      "commit": "c295b89311285cd71b3c01de82b1ff8f8dc3d2e8",
+      "test": "test/cpu_only/test_ccnet_fields.py",
+      "base_args": [
+        "test/cpu_only/test_ccnet_fields.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_ccnet_fields.py",
+        "test/cpu_only/test_dedup_single_input_keys.py",
+        "test/cpu_only/test_hash_dedup_field_boundaries.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_ccnet_fields.py::test_ccnet_preserves_embedded_delimiters"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 39
+    },
+    "B25": {
+      "branch": "fix/b25-sentence-endings",
+      "commit": "47729dbf54ab3d10b7f7532181a9e35df98d5721",
+      "test": "test/cpu_only/test_sentence_endings.py",
+      "base_args": [
+        "test/cpu_only/test_sentence_endings.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_sentence_endings.py",
+        "test/cpu_only/test_rule_based_filter_missing_values.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_sentence_endings.py::test_sentence_threshold_treats_cjk_and_ascii_endings_equally"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 21
+    },
+    "B26": {
+      "branch": "fix/b26-minimum-chunk",
+      "commit": "965db80d9cc9e7063064ac30f33c493f878ea632",
+      "test": "test/cpu_only/test_minimum_chunk.py",
+      "base_args": [
+        "test/cpu_only/test_minimum_chunk.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_minimum_chunk.py",
+        "test/cpu_only/test_kbc_chunk_long_document.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_minimum_chunk.py::test_token_minimum_includes_short_documents[10-0-False]",
+        "test/cpu_only/test_minimum_chunk.py::test_token_minimum_includes_short_documents[10-0-True]"
+      ],
+      "base_passed": 4,
+      "fixed_passed": 14
+    },
+    "B27": {
+      "branch": "fix/b27-document-alignment",
+      "commit": "8270d95ce7c6ecbe113119dbc1a6da4982719b3f",
+      "test": "test/cpu_only/test_document_alignment.py",
+      "base_args": [
+        "test/cpu_only/test_document_alignment.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_document_alignment.py",
+        "test/cpu_only/test_kbc_chunk_long_document.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_document_alignment.py::test_files_keep_their_text_slots[a.json-{\"text\":\"red apple\", \"content\":\"green grass\"}]",
+        "test/cpu_only/test_document_alignment.py::test_files_keep_their_text_slots[a.jsonl-{\"content\":\"red apple\", \"body\":\"green grass\"}\\n]",
+        "test/cpu_only/test_document_alignment.py::test_files_keep_their_text_slots[a.json-[{\"text\":\"red apple\"}, {\"missing\":\"value\"}]]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 11
+    },
+    "B28": {
+      "branch": "fix/b28-output-collisions",
+      "commit": "02d814387205e3425143c1987059e94ee3ace796",
+      "test": "test/cpu_only/test_output_collisions.py",
+      "base_args": [
+        "test/cpu_only/test_output_collisions.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_output_collisions.py",
+        "test/cpu_only/test_kbc_chunk_long_document.py",
+        "test/cpu_only/test_chunked_output_paths.py",
+        "test/cpu_only/test_chunked_generator_failures.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_output_collisions.py::test_chunk_files_with_identical_stems",
+        "test/cpu_only/test_output_collisions.py::test_articles_in_different_directories",
+        "test/cpu_only/test_output_collisions.py::test_merged_pdfs_with_duplicate_names",
+        "test/cpu_only/test_output_collisions.py::test_generated_documents_have_distinct_paths"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 31
+    },
+    "B29": {
+      "branch": "fix/b29-fetch-failure",
+      "commit": "1d359d5f5b439eed033c3c29234ea63066459f65",
+      "test": "test/cpu_only/test_fetch_failure.py",
+      "base_args": [
+        "test/cpu_only/test_fetch_failure.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_fetch_failure.py",
+        "test/cpu_only/test_kbc_chunk_long_document.py",
+        "test/cpu_only/test_log_message_arguments.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_fetch_failure.py::test_failed_fetch_does_not_publish_training_text",
+        "test/cpu_only/test_fetch_failure.py::test_empty_local_html_leaves_no_markdown"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 12
+    },
+    "B30": {
+      "branch": "fix/b30-refiner-failure",
+      "commit": "654b04f54bad69e98e6c30f003f261265d57a542",
+      "test": "test/cpu_only/test_refiner_failure.py",
+      "base_args": [
+        "test/cpu_only/test_refiner_failure.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_refiner_failure.py",
+        "test/cpu_only/test_core_text_empty_row_alignment.py",
+        "test/cpu_only/test_prompted_generator_failure_propagation.py",
+        "test/cpu_only/test_pipeline_enhanced_checkpoint.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_refiner_failure.py::test_http_failure_keeps_the_batch_retryable[True]",
+        "test/cpu_only/test_refiner_failure.py::test_http_failure_keeps_the_batch_retryable[False]",
+        "test/cpu_only/test_refiner_failure.py::test_invalid_reply_leaves_a_valid_sibling_unpublished[None]",
+        "test/cpu_only/test_refiner_failure.py::test_invalid_reply_leaves_a_valid_sibling_unpublished[]",
+        "test/cpu_only/test_refiner_failure.py::test_invalid_reply_leaves_a_valid_sibling_unpublished[  ]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 49
+    },
+    "B31": {
+      "branch": "fix/b31-missing-text",
+      "commit": "96ce7db626205a188ef9d7be7b4e39bd7a01fad7",
+      "test": "test/cpu_only/test_missing_text.py",
+      "base_args": [
+        "test/cpu_only/test_missing_text.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_missing_text.py",
+        "test/cpu_only/test_core_text_empty_row_alignment.py",
+        "test/cpu_only/test_prompted_generator_failure_propagation.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_missing_text.py::test_missing_cells_are_not_prompts[True-jsonl]",
+        "test/cpu_only/test_missing_text.py::test_missing_cells_are_not_prompts[True-csv]",
+        "test/cpu_only/test_missing_text.py::test_missing_cells_are_not_prompts[False-jsonl]",
+        "test/cpu_only/test_missing_text.py::test_missing_cells_are_not_prompts[False-csv]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 25
+    },
+    "B32": {
+      "branch": "fix/b32-error-ledger",
+      "commit": "a2e64cbeafd3daccdc74fb82d5c0c1e7b73ccde3",
+      "test": "test/cpu_only/test_error_ledger.py",
+      "base_args": [
+        "test/cpu_only/test_error_ledger.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_error_ledger.py",
+        "test/cpu_only/test_record_ledger.py",
+        "test/cpu_only/test_jsonl_read_policy.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_error_ledger.py::test_ledger_path_conflicts_precede_all_side_effects[result]",
+        "test/cpu_only/test_error_ledger.py::test_ledger_path_conflicts_precede_all_side_effects[outcomes]",
+        "test/cpu_only/test_error_ledger.py::test_ledger_path_conflicts_precede_all_side_effects[state]",
+        "test/cpu_only/test_error_ledger.py::test_ledger_path_conflicts_precede_all_side_effects[link]",
+        "test/cpu_only/test_error_ledger.py::test_ledger_path_conflicts_precede_all_side_effects[hardlink]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 38
+    },
+    "B33": {
+      "branch": "fix/b33-rating-domain",
+      "commit": "b1cdae081326b942747ebac691d126d63fdfd037",
+      "test": "test/cpu_only/test_rating_domain.py",
+      "base_args": [
+        "test/cpu_only/test_rating_domain.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_rating_domain.py",
+        "test/cpu_only/test_core_text_empty_row_alignment.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_rating_domain.py::test_filter_uses_actual_model_reply[8-6-10]",
+        "test/cpu_only/test_rating_domain.py::test_invalid_reply_is_not_a_zero"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 21
+    },
+    "B34": {
+      "branch": "fix/b34-single-pass-template",
+      "commit": "6a4f3c6186db10952ada2b3e6001833be41d6a2f",
+      "test": "test/cpu_only/test_single_pass_template.py",
+      "base_args": [
+        "test/cpu_only/test_single_pass_template.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_single_pass_template.py",
+        "test/cpu_only/test_prompt_template_registry.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_single_pass_template.py::test_unbound_placeholder_is_checked_before_serving[False-raise]",
+        "test/cpu_only/test_single_pass_template.py::test_unbound_placeholder_is_checked_before_serving[False-empty]",
+        "test/cpu_only/test_single_pass_template.py::test_unbound_placeholder_is_checked_before_serving[True-empty]",
+        "test/cpu_only/test_single_pass_template.py::test_inserted_values_are_not_reparsed"
+      ],
+      "base_passed": 2,
+      "fixed_passed": 6
+    },
+    "B35": {
+      "branch": "fix/b35-template-default",
+      "commit": "dc1a504fb01863c88eb49967028b2e8c949114aa",
+      "test": "test/cpu_only/test_template_default.py",
+      "base_args": [
+        "test/cpu_only/test_template_default.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_template_default.py",
+        "test/cpu_only/test_register.py",
+        "test/cpu_only/test_prompt_template_registry.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_template_default.py::test_default_matches_explicit_instance",
+        "test/cpu_only/test_template_default.py::test_default_prompt_isolated_without_a_server"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 5
+    },
+    "B36": {
+      "branch": "fix/b36-token-recursion",
+      "commit": "dc0c7824bc265a6ac22a7f4a7e3103916c5082ab",
+      "test": "test/cpu_only/test_token_recursion.py",
+      "base_args": [
+        "test/cpu_only/test_token_recursion.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_token_recursion.py",
+        "test/cpu_only/test_chunked_output_paths.py",
+        "test/cpu_only/test_chunked_generator_failures.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_token_recursion.py::test_single_character_multi_token_chunk[1]",
+        "test/cpu_only/test_token_recursion.py::test_indivisible_character_with_an_injected_encoder"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 22
+    },
+    "B37": {
+      "branch": "fix/b37-vqa-alignment",
+      "commit": "a7e0eba1cb49c67b3d77058f55d9b603fac0c159",
+      "test": "test/cpu_only/test_vqa_alignment.py",
+      "base_args": [
+        "test/cpu_only/test_vqa_alignment.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_vqa_alignment.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_vqa_alignment.py::test_blank_image_path_preserves_positions",
+        "test/cpu_only/test_vqa_alignment.py::test_all_empty_images_do_not_request_generation"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B38": {
+      "branch": "fix/b38-myscale-pagination",
+      "commit": "59f4864e561f9c1a7723a147af9b0ced1c039d16",
+      "test": "test/cpu_only/test_myscale_pagination.py",
+      "base_args": [
+        "test/cpu_only/test_myscale_pagination.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_myscale_pagination.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_myscale_pagination.py::test_default_page_is_one",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[0-page_size]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[0-page_num]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[-1-page_size]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[-1-page_num]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[1.2-page_size]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[1.2-page_num]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[True-page_size]",
+        "test/cpu_only/test_myscale_pagination.py::test_invalid_pagination_rejected_before_connecting[True-page_num]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 9
+    },
+    "B39": {
+      "branch": "fix/b39-myscale-json",
+      "commit": "a86c26383e38248892dd46f3c37b741cf62f82c0",
+      "test": "test/cpu_only/test_myscale_json.py",
+      "base_args": [
+        "test/cpu_only/test_myscale_json.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_myscale_json.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_myscale_json.py::test_all_persisted_records_are_valid_json[sparse]",
+        "test/cpu_only/test_myscale_json.py::test_all_persisted_records_are_valid_json[nested]",
+        "test/cpu_only/test_myscale_json.py::test_all_persisted_records_are_valid_json[dataframe]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 3
+    },
+    "B40": {
+      "branch": "fix/b40-closed-pool",
+      "commit": "82165ecfd05399a6de04063be8d374ef867764bb",
+      "test": "test/cpu_only/test_closed_pool.py",
+      "base_args": [
+        "test/cpu_only/test_closed_pool.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_closed_pool.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_closed_pool.py::test_closed_pool_raises_declared_error"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 1
+    },
+    "B41": {
+      "branch": "fix/b41-duplicate-sql-columns",
+      "commit": "44880bc0ada3020fe5c8c2caed1e0dba2c496a4e",
+      "test": "test/cpu_only/test_duplicate_sql_columns.py",
+      "base_args": [
+        "test/cpu_only/test_duplicate_sql_columns.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_duplicate_sql_columns.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_duplicate_sql_columns.py::test_duplicate_labels_retain_all_values_and_multiplicity[sqlite]",
+        "test/cpu_only/test_duplicate_sql_columns.py::test_duplicate_labels_retain_all_values_and_multiplicity[sqlite-vec]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 3
+    },
+    "B42": {
+      "branch": "fix/b42-sqlite-identifiers",
+      "commit": "111349e4593d610037f2fef6e9ebab948f74c426",
+      "test": "test/cpu_only/test_sqlite_identifiers.py",
+      "base_args": [
+        "test/cpu_only/test_sqlite_identifiers.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_sqlite_identifiers.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_sqlite_identifiers.py::test_quoted_sqlite_schema_prompts_and_replay"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B43": {
+      "branch": "fix/b43-embedding-literals",
+      "commit": "76002e3de3866796e44c62e040a6c183ae4592ad",
+      "test": "test/cpu_only/test_embedding_literals.py",
+      "base_args": [
+        "test/cpu_only/test_embedding_literals.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_embedding_literals.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_embedding_literals.py::test_lembed_matches_native_sqlite_text"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B44": {
+      "branch": "fix/b44-query-timeout",
+      "commit": "60a7097f11db78c0f2d543be317d7456fff333dd",
+      "test": "test/cpu_only/test_query_timeout.py",
+      "base_args": [
+        "test/cpu_only/test_query_timeout.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_query_timeout.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_query_timeout.py::test_locked_database_cannot_publish_late_rows[False]",
+        "test/cpu_only/test_query_timeout.py::test_locked_database_cannot_publish_late_rows[True]",
+        "test/cpu_only/test_query_timeout.py::test_filter_drops_timed_out_query",
+        "test/cpu_only/test_query_timeout.py::test_slow_query_cannot_change_fast_result"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 5
+    },
+    "B45": {
+      "branch": "fix/b45-null-sql",
+      "commit": "621e8cee7087bc3e5872c65060167088a59e7532",
+      "test": "test/cpu_only/test_null_sql.py",
+      "base_args": [
+        "test/cpu_only/test_null_sql.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_null_sql.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_null_sql.py::test_bad_sql_cell_does_not_abort_valid_rows[None-SQLExecutionFilter]",
+        "test/cpu_only/test_null_sql.py::test_bad_sql_cell_does_not_abort_valid_rows[None-SQLExecutabilityFilter]",
+        "test/cpu_only/test_null_sql.py::test_bad_sql_cell_does_not_abort_valid_rows[12-SQLExecutionFilter]",
+        "test/cpu_only/test_null_sql.py::test_bad_sql_cell_does_not_abort_valid_rows[12-SQLExecutabilityFilter]"
+      ],
+      "base_passed": 4,
+      "fixed_passed": 9
+    },
+    "B46": {
+      "branch": "fix/b46-optional-evidence",
+      "commit": "4536417ba976e4f166ad637da32bc42e3ac0ebb6",
+      "test": "test/cpu_only/test_optional_evidence.py",
+      "base_args": [
+        "test/cpu_only/test_optional_evidence.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_optional_evidence.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py",
+        "test/cpu_only/test_pipeline_compile_lifecycle.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_optional_evidence.py::test_compilation_and_direct_execution_match[False]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 18
+    },
+    "B47": {
+      "branch": "fix/b47-extension-wheel",
+      "commit": "82a31e6f4fcaa9e5695cceaa01e9f681a06eb5fd",
+      "test": "test/cpu_only/test_extension_wheel.py",
+      "base_args": [
+        "test/cpu_only/test_extension_wheel.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_extension_wheel.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_extension_wheel.py::test_generated_extension_registers_from_wheel"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 1
+    },
+    "B48": {
+      "branch": "fix/b48-python-requires",
+      "commit": "d46ac67c55a96bf0d0e7e48dd94c5cd03817a1d9",
+      "test": "test/cpu_only/test_python_requires.py",
+      "base_args": [
+        "test/cpu_only/test_python_requires.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_python_requires.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_python_requires.py::test_wheel_python_floor"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 1
+    },
+    "B49": {
+      "branch": "fix/b49-text2sql-example",
+      "commit": "f2f937bd0bc647296925199261dac042463ef765",
+      "test": "test/cpu_only/test_text2sql_example.py",
+      "base_args": [
+        "test/cpu_only/test_text2sql_example.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_text2sql_example.py",
+        "test/cpu_only/test_text2sql_compare_missing_db.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_text2sql_example.py::test_initialized_text2sql_example_uses_local_sqlite"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B50": {
+      "branch": "fix/b50-readme-storage",
+      "commit": "81425c5be2b940aeb6567943664dd95169c8e5df",
+      "test": "test/cpu_only/test_readme_storage.py",
+      "base_args": [
+        "test/cpu_only/test_readme_storage.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_readme_storage.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_readme_storage.py::test_quick_start_calls_the_operator[README.md]",
+        "test/cpu_only/test_readme_storage.py::test_quick_start_calls_the_operator[README-zh.md]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 2
+    },
+    "B51": {
+      "branch": "fix/b51-init-subcommands",
+      "commit": "86f9ce2f2270b670c54413a2b46e58866123fab1",
+      "test": "test/cpu_only/test_init_subcommands.py",
+      "base_args": [
+        "test/cpu_only/test_init_subcommands.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_init_subcommands.py",
+        "test/cpu_only/test_cli_helper_failure_exit.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_init_subcommands.py::test_cli_initializes_advertised_templates[all]",
+        "test/cpu_only/test_init_subcommands.py::test_cli_initializes_advertised_templates[reasoning]",
+        "test/cpu_only/test_init_subcommands.py::test_cli_initializes_advertised_templates[typo]"
+      ],
+      "base_passed": 1,
+      "fixed_passed": 16
+    },
+    "B52": {
+      "branch": "fix/b52-env-diagnostics",
+      "commit": "7cf085217a78c03bfd286d74bc3554bcf22a8922",
+      "test": "test/cpu_only/test_env_diagnostics.py",
+      "base_args": [
+        "test/cpu_only/test_env_diagnostics.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_env_diagnostics.py",
+        "test/cpu_only/test_cli_helper_failure_exit.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_env_diagnostics.py::test_environment_report_can_be_redirected[False]",
+        "test/cpu_only/test_env_diagnostics.py::test_environment_report_can_be_redirected[True]"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 14
+    },
+    "B53": {
+      "branch": "fix/b53-dataset-versions",
+      "commit": "5a84459277ade7706e6d9c5cd85cac790115d9a3",
+      "test": "test/cpu_only/test_dataset_versions.py",
+      "base_args": [
+        "test/cpu_only/test_dataset_versions.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_dataset_versions.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_dataset_versions.py::test_local_corpus_through_dataset_loaders[hf-FileStorage]",
+        "test/cpu_only/test_dataset_versions.py::test_local_corpus_through_dataset_loaders[hf-LazyFileStorage]",
+        "test/cpu_only/test_dataset_versions.py::test_local_corpus_through_dataset_loaders[ms-FileStorage]",
+        "test/cpu_only/test_dataset_versions.py::test_local_corpus_through_dataset_loaders[ms-LazyFileStorage]"
+      ],
+      "base_passed": 2,
+      "fixed_passed": 6
+    },
+    "B54": {
+      "branch": "fix/b54-prompt-tests",
+      "commit": "236bd5a97dc36797ce9fb34c6336cebb697602bf",
+      "test": "test/cpu_only/test_prompt_restrict.py",
+      "base_args": [
+        "test/cpu_only/test_prompt_restrict.py",
+        "test/test_copy.py",
+        "test/test_copy_weak_ref.py",
+        "test/test_dataframe_col.py"
+      ],
+      "fixed_args": [
+        "test/cpu_only/test_prompt_restrict.py",
+        "test/test_copy.py",
+        "test/test_copy_weak_ref.py",
+        "test/test_dataframe_col.py"
+      ],
+      "base_failures": [
+        "test/cpu_only/test_prompt_restrict.py::test_allowed_values_positional_and_keyword[value0-OpMiddle]",
+        "test/cpu_only/test_prompt_restrict.py::test_allowed_values_positional_and_keyword[value1-OpMiddle]",
+        "test/cpu_only/test_prompt_restrict.py::test_allowed_values_positional_and_keyword[value2-OpMiddle]",
+        "test/cpu_only/test_prompt_restrict.py::test_allowed_values_positional_and_keyword[None-OpMiddle]"
+      ],
+      "base_passed": 55,
+      "fixed_passed": 59
+    },
+    "B55": {
+      "branch": "fix/b55-conversation-env",
+      "commit": "aba1c538079d60c02baecdf1946bcff2aa16172e",
+      "test": "test/test_API_conversations.py",
+      "base_args": [
+        "-s",
+        "test/test_API_conversations.py"
+      ],
+      "fixed_args": [
+        "-s",
+        "test/test_API_conversations.py"
+      ],
+      "base_failures": [
+        "test/test_API_conversations.py::test_openai_serving"
+      ],
+      "base_passed": 0,
+      "fixed_passed": 1
+    }
+  }
+}
