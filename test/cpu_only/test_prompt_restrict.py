@@ -4,6 +4,8 @@ import typing
 from typing import get_type_hints, get_origin, get_args, Union
 import inspect
 
+pytestmark = pytest.mark.cpu
+
 # ==== 测试用到的 Prompt 类 ====
 
 class APrompt(PromptABC):
@@ -179,7 +181,8 @@ def test_allowed_values_positional_and_keyword(Cls, value):
             assert getattr(obj, "prompt_template") is value
 
     # 再测关键字参数（所有都支持）
-    obj2 = Cls(prompt_template=value) if value is not None else Cls(prompt_template=None)
+    kwargs = {"x": 999} if Cls is OpMiddle else {}
+    obj2 = Cls(prompt_template=value, **kwargs)
     assert getattr(obj2, "prompt_template") is value
 
 # ================== 非允许类型：位置 & 关键字都应抛错 ==================
@@ -200,8 +203,9 @@ def test_disallowed_values_positional_raise(Cls, args_builder, bad_value):
 @pytest.mark.parametrize("Cls", [OpFirst, OpMiddle, OpKWOnly, OpDefaultNone])
 @pytest.mark.parametrize("bad_value", [OtherPrompt(), object()])
 def test_disallowed_values_keyword_raise(Cls, bad_value):
-    with pytest.raises(TypeError):
-        Cls(prompt_template=bad_value)
+    kwargs = {"x": 999} if Cls is OpMiddle else {}
+    with pytest.raises(TypeError, match="Invalid prompt_template type"):
+        Cls(prompt_template=bad_value, **kwargs)
 
 # ================== 位置 + 关键字重复传参：Python 自身错误 ==================
 
