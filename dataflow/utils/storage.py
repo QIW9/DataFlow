@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import atexit
+import csv
 import signal
 import tempfile
 import weakref
@@ -1111,6 +1112,17 @@ class BatchedFileStorage(FileStorage):
                     or os.path.getsize(file_path) == 0
                 )
                 open_mode = 'w' if self.batch_step == 0 else 'a'
+                # An append has no header of its own. Align by the persisted
+                # column names, including after a checkpoint restart.
+                names = [str(name) for name in dataframe.columns]
+                if len(names) != len(set(names)):
+                    raise ValueError("CSV output requires unique column names")
+                if not write_header:
+                    with open(file_path, encoding="utf-8", newline="") as stream:
+                        header = next(csv.reader(stream))
+                    if len(header) != len(set(header)) or not set(names).issubset(header):
+                        raise ValueError("CSV batch columns conflict with the existing header")
+                    dataframe = dataframe.set_axis(names, axis=1).reindex(columns=header)
                 dataframe.to_csv(file_path, index=False, header=write_header, mode=open_mode)
         else:
             raise ValueError(f"Unsupported file type: {self.cache_type}, output file should end with jsonl, csv")
