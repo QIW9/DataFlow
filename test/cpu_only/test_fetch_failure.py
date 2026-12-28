@@ -70,3 +70,15 @@ def test_failed_fetch_does_not_publish_training_text(tmp_path, tokenizer):
     assert bad["text_path"] == bad["chunk_path"] == ""
     assert "green" in Path(good["chunk_path"]).read_text()
     assert not (tmp_path / "md" / "url_0.md").exists()
+
+
+def test_empty_local_html_leaves_no_markdown(tmp_path):
+    from dataflow.operators.knowledge_cleaning import FileOrURLToMarkdownConverterLocal
+
+    path = tmp_path / "empty.html"
+    path.write_text("<html><body></body></html>", encoding="utf-8")
+    store = storage(tmp_path, [{"source": str(path)}])
+    output = tmp_path / "markdown"
+    FileOrURLToMarkdownConverterLocal(intermediate_dir=str(output)).run(store.step())
+    assert result(tmp_path)[0]["text_path"] == ""
+    assert not (output / "empty.md").exists()

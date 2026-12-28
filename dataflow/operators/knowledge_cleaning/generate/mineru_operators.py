@@ -80,7 +80,7 @@ class MinerUABC(OperatorABC):
         try:
             result=extract(downloaded, output_format="markdown", with_metadata=True)
             if not result or not result.strip():
-                logger.error("No text extracted from document")
+                logger.error("Error during extract this file or link: empty document, skipping write()")
                 return ""
             logger.info(f"Extracted content is written into {output_file}")
             with open(output_file,"w", encoding="utf-8") as f:
