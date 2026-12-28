@@ -23,13 +23,15 @@ class KBCChunkGeneratorBatch(OperatorABC):
                  chunk_size: int = 512,
                  chunk_overlap: int = 50,
                  split_method: str = "token",
-                 min_tokens_per_chunk: int = 100,
+                 min_tokens_per_chunk: int = 0,
                  tokenizer_name: str = "bert-base-uncased",
                  ):
         # 必需参数检查
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.split_method = split_method
+        if type(min_tokens_per_chunk) is not int or not 0 <= min_tokens_per_chunk <= chunk_size:
+            raise ValueError("min_tokens_per_chunk must be an integer between 0 and chunk_size")
         self.min_tokens_per_chunk = min_tokens_per_chunk
         tokenizer_name = tokenizer_name
         # 初始化tokenizer和chunker
@@ -43,7 +45,7 @@ class KBCChunkGeneratorBatch(OperatorABC):
             return (
                 "CorpusTextSplitter是轻量级文本分割工具，",
                 "支持词/句/语义/递归分块，",
-                "可配置块大小、重叠和最小块长度",
+                "低于 min_tokens_per_chunk 的块会被丢弃，包括整篇短文和尾块。默认 0 表示不过滤。",
                 "\n输入参数：\n"
                 "- input_key：存放待分块文件路径的字段名，默认为'text_path'（支持.txt/.md/.xml/.json/.jsonl）\n"
                 "- output_key：写入分块文件路径的输出字段名，默认为'chunk_path'；该字段在输入中已存在时报错\n"
@@ -58,7 +60,8 @@ class KBCChunkGeneratorBatch(OperatorABC):
                 "CorpusTextSplitter is a lightweight text segmentation tool",
                 "that supports multiple chunking methods",
                 "(token/sentence/semantic/recursive) with configurable size and overlap,",
-                "optimized for RAG applications.",
+                "Chunks below min_tokens_per_chunk are discarded, including short documents and tails. "
+                "The default of zero disables filtering.",
                 "\nInput Parameters:\n"
                 "- input_key: Field holding the path of the file to chunk, default is 'text_path' (supports .txt/.md/.xml/.json/.jsonl)\n"
                 "- output_key: Name of the output field that receives the chunk file path, default is 'chunk_path'; raises an error if it already exists in the input\n"
@@ -166,7 +169,7 @@ class KBCChunkGeneratorBatch(OperatorABC):
                         chunks.extend(self.chunker(chunk_text))
                 json_chunks = [{
                     "raw_chunk": chunk.text,
-                } for chunk in chunks]
+                } for chunk in chunks if chunk.token_count >= self.min_tokens_per_chunk]
 
                 output_dir = "/".join([os.path.dirname(text_paths[i]), "extract"])
                 os.makedirs(output_dir, exist_ok=True)
@@ -177,7 +180,7 @@ class KBCChunkGeneratorBatch(OperatorABC):
                 with open(output_path, "w", encoding="utf-8") as f:
                     json.dump(json_chunks, f, ensure_ascii=False, indent=4)
                 self.logger.info(
-                    f"Successfully split {text_paths[i]} into {len(chunks)} chunks. Saved to {output_path}")
+                    f"Successfully split {text_paths[i]} into {len(json_chunks)} chunks. Saved to {output_path}")
             else:
                 output_paths.append("")
 
