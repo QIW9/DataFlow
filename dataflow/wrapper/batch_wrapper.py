@@ -75,10 +75,11 @@ class BatchWrapper(Generic[P, R]):
         num_batches = (len(whole_dataframe) + self._batch_size - 1) // self._batch_size  # Calculate number of batches
 
         self._logger.info(f"Total {len(whole_dataframe)} items, will process in {num_batches} batches of size {self._batch_size}.")
+        outputs = []
         for batch_num in tqdm(range(num_batches)):
             start_index = batch_num * self._batch_size
             end_index = min((batch_num + 1) * self._batch_size, len(whole_dataframe))
-            batch_df = whole_dataframe.iloc[start_index:end_index]
+            batch_df = whole_dataframe.iloc[start_index:end_index].copy()
             # Clear and write the current batch
             self._dummy_storage.set_data(batch_df)
             self._dummy_storage.set_file_name_prefix(
@@ -90,14 +91,9 @@ class BatchWrapper(Generic[P, R]):
 
             res: pd.DataFrame = self._dummy_storage.read()
 
-            # Find columns in res that are not in whole_dataframe
-            new_cols = [c for c in res.columns if c not in whole_dataframe.columns]
+            # An operator can add columns, drop records or expand one input
+            # into many rows. Preserve the rows it actually published.
+            outputs.append(res)
 
-            # Create new columns in whole_dataframe with NaN values
-            for c in new_cols:
-                whole_dataframe[c] = pd.NA
-
-            # Write the values from res back to whole_dataframe
-            whole_dataframe.loc[res.index, res.columns] = res
-
-        storage.write(whole_dataframe)
+        result = pd.concat(outputs, ignore_index=True) if outputs else whole_dataframe
+        storage.write(result)
