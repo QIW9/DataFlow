@@ -35,6 +35,45 @@ def _clean_surrogates(obj: Any) -> Any:
         return obj
 
 
+def _json_value(value):
+    """Map non-finite values to JSON null without rounding finite floats."""
+    if isinstance(value, np.ndarray):
+        return _json_value(value.tolist())
+    if isinstance(value, (float, np.floating)):
+        return float(value) if np.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: _json_value(v) for key, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_value(v) for v in value]
+    if value is pd.NA or value is pd.NaT:
+        return None
+    return _clean_surrogates(value)
+
+
+def _write_json(frame, target, *, lines=False):
+    """Stream one record at a time using Python's round-tripping float encoder."""
+    from contextlib import nullcontext
+
+    if not frame.columns.is_unique:
+        raise ValueError("JSON records require unique columns")
+    context = nullcontext(target) if hasattr(target, "write") else open(target, "w", encoding="utf-8")
+    with context as stream:
+        if not lines:
+            stream.write("[")
+        rows = frame.itertuples(index=False, name=None) if len(frame.columns) else (() for _ in frame.index)
+        for i, values in enumerate(rows):
+            row = {key: _json_value(v) for key, v in zip(frame.columns, values)}
+            if lines:
+                stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+                stream.write("\n")
+            else:
+                stream.write(",\n" if i else "\n")
+                record = json.dumps(row, ensure_ascii=False, allow_nan=False, indent=2)
+                stream.write("  " + record.replace("\n", "\n  "))
+        if not lines:
+            stream.write("\n]" if len(frame) else "]")
+
+
 class DataFlowStorage(ABC):
     """
     Abstract base class for data storage.
@@ -268,9 +307,9 @@ class LazyFileStorage(DataFlowStorage):
             raise FileNotFoundError(f"File {file_path} does not exist. Please check the path.")
         try:
             if file_type == "json":
-                return pd.read_json(file_path, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, dtype=False, convert_dates=False, precise_float=True)
             elif file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False, precise_float=True)
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
@@ -410,9 +449,9 @@ class LazyFileStorage(DataFlowStorage):
         os.close(fd)
         try:
             if self.cache_type == "json":
-                df.to_json(tmp_path, orient="records", force_ascii=False, indent=2)
+                _write_json(df, tmp_path)
             elif self.cache_type == "jsonl":
-                df.to_json(tmp_path, orient="records", lines=True, force_ascii=False)
+                _write_json(df, tmp_path, lines=True)
             elif self.cache_type == "csv":
                 df.to_csv(tmp_path, index=False)
             elif self.cache_type == "parquet":
@@ -479,9 +518,9 @@ class DummyStorage(DataFlowStorage):
             cache_file_path = os.path.join(self.cache_path, f"{self.file_name_prefix}.{self.cache_type}")
             os.makedirs(os.path.dirname(cache_file_path), exist_ok=True)
             if self.cache_type == "json":
-                data.to_json(cache_file_path, orient="records", force_ascii=False, indent=2)
+                _write_json(data, cache_file_path)
             elif self.cache_type == "jsonl":
-                data.to_json(cache_file_path, orient="records", lines=True, force_ascii=False)  
+                _write_json(data, cache_file_path, lines=True)
             elif self.cache_type == "csv":
                 data.to_csv(cache_file_path, index=False)
             elif self.cache_type == "parquet":  
@@ -598,9 +637,9 @@ class FileStorage(DataFlowStorage):
         # Load file based on type
         try:
             if file_type == "json":
-                return pd.read_json(file_path, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, dtype=False, convert_dates=False, precise_float=True)
             elif file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False, precise_float=True)
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
@@ -720,9 +759,9 @@ class FileStorage(DataFlowStorage):
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
         self.logger.success(f"Writing data to {file_path} with type {self.cache_type}")
         if self.cache_type == "json":
-            dataframe.to_json(file_path, orient="records", force_ascii=False, indent=2)
+            _write_json(dataframe, file_path)
         elif self.cache_type == "jsonl":
-            dataframe.to_json(file_path, orient="records", lines=True, force_ascii=False)
+            _write_json(dataframe, file_path, lines=True)
         elif self.cache_type == "csv":
             dataframe.to_csv(file_path, index=False)
         elif self.cache_type == "parquet":
@@ -1099,7 +1138,7 @@ class BatchedFileStorage(FileStorage):
             with open(file_path, open_mode, encoding='utf-8') as f:
                 # pandas emits a blank line for zero rows. Batch 0 must still truncate the file.
                 if len(dataframe):
-                    dataframe.to_json(f, orient="records", lines=True, force_ascii=False)
+                    _write_json(dataframe, f, lines=True)
         elif self.cache_type == "csv":
             if dataframe.empty and len(dataframe.columns) == 0:
                 if self.batch_step == 0:
@@ -1178,7 +1217,7 @@ class StreamBatchedFileStorage(BatchedFileStorage):
 
         try:
             if file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False, precise_float=True)
             elif file_type == "csv":
                 return pd.read_csv(file_path, chunksize=batchsize)
             return super()._load_local_file(file_path, file_type)
