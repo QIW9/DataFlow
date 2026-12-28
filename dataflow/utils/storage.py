@@ -91,6 +91,16 @@ class DataFlowStorage(ABC):
         body = "\n".join(attr_strs)
         return f"<{self.__class__.__name__} Object:\n{body}\n>"
     # ---------------------------
+def _snapshot(frame):
+    """DataFrame.copy does not recursively copy mutable objects in cells."""
+    snapshot = frame.copy()
+    for key in snapshot.select_dtypes(include=["object"]).columns:
+        snapshot[key] = pd.Series(
+            [copy.deepcopy(value) for value in frame[key]], index=frame.index, dtype=object,
+        )
+    return snapshot
+
+
 class LazyFileStorage(DataFlowStorage):
     """
     LazyFileStorage
@@ -328,7 +338,7 @@ class LazyFileStorage(DataFlowStorage):
         with self._lock:
             if step in self._buffers:
                 self.logger.info(f"[buffer] Reading step {step} from in-memory buffer.")
-                return self._convert_output(self._buffers[step], output_type)
+                return self._convert_output(_snapshot(self._buffers[step]), output_type)
 
         file_path = self._get_cache_file_path(step)
         self.logger.info(f"[read] step={step}, path={file_path}, type={output_type}")
@@ -337,14 +347,14 @@ class LazyFileStorage(DataFlowStorage):
             df = self._read_first_entry_source()
             with self._lock:
                 self._buffers[step] = df
-            return self._convert_output(df, output_type)
+            return self._convert_output(_snapshot(df), output_type)
 
         # 兜底：磁盘已有则载入（例如复跑时）
         local_cache = self.cache_type
         df = self._load_local_file(file_path, local_cache)
         with self._lock:
             self._buffers[step] = df
-        return self._convert_output(df, output_type)
+        return self._convert_output(_snapshot(df), output_type)
 
     # ---------- 写（仅缓冲，不落盘） ----------
     def write(self, data: Any) -> Any:
