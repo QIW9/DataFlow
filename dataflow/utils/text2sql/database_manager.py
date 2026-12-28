@@ -1,6 +1,8 @@
 from typing import Dict, List, Optional, Any, Tuple
 from contextlib import contextmanager
-from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
+from concurrent.futures import ThreadPoolExecutor, wait
+import math
+import sqlite3
 import threading
 import hashlib
 import time
@@ -179,75 +181,75 @@ class DatabaseManager:
         return comparisons
 
     def batch_execute_queries(self, queries: List[Tuple[str, str]]) -> List[QueryResult]:
-        results = [QueryResult(success=False, error="Not executed") for _ in queries]
-
-        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            futures = {}
-            semaphores = {db_id: threading.Semaphore(self.max_connections_per_db) for db_id, _ in set(queries)}
-            
-            def execute_with_limit(idx, db_id, sql):
-                with semaphores[db_id]:
-                    try:
-                        with self.get_connection(db_id) as conn:
-                            result = self.connector.execute_query(conn, sql)
-                            results[idx] = result
-                    except Exception as e:
-                        results[idx] = QueryResult(
-                            success=False, 
-                            error=f"{type(e).__name__}: {str(e)}"
-                        )
-            
-            for idx, (db_id, sql) in enumerate(queries):
-                try:
-                    processed_sql = self._preprocess_sql_for_execution(sql)
-                except Exception as exc:
-                    results[idx] = QueryResult(success=False, error=f"Preprocessing error: {exc}")
-                    continue
-                futures[executor.submit(execute_with_limit, idx, db_id, processed_sql)] = idx
-
-            try:
-                if futures:
-                    for future in as_completed(futures, timeout=self.query_timeout*len(futures)):
-                        future.result()
-            except TimeoutError:
-                self.logger.warning("Batch execution timed out")
-
-        return results
+        return self._run_batch(queries, self.connector.execute_query)
 
     def batch_explain_queries(self, queries: List[Tuple[str, str]]) -> List[QueryResult]:
-        results = [QueryResult(success=False, error="Not explained") for _ in queries]
+        return self._run_batch(queries, self.connector.explain_query)
 
-        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            futures = {}
-            semaphores = {db_id: threading.Semaphore(self.max_connections_per_db) for db_id, _ in set(queries)}
+    def _run_batch(self, queries, action):
+        """Only the caller publishes results. A late worker cannot mutate them."""
+        if not queries:
+            return []
+        timeout = float(self.query_timeout)
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("query_timeout must be positive")
+        results = [QueryResult(success=False, error="Query timed out") for _ in queries]
+        semaphores = {db: threading.Semaphore(self.max_connections_per_db) for db, _ in queries}
+        # Preserve the batch budget for queued work. Each running query also
+        # gets its own deadline so a lock cannot consume the entire budget.
+        batch_deadline = time.monotonic() + timeout * len(queries)
 
-            def explain_with_limit(idx, db_id, sql):
-                with semaphores[db_id]:
-                    try:
-                        with self.get_connection(db_id) as conn:
-                            result = self.connector.explain_query(conn, sql)
-                            results[idx] = result
-                    except Exception as e:
-                        results[idx] = QueryResult(
-                            success=False,
-                            error=f"{type(e).__name__}: {str(e)}"
-                        )
-
-            for idx, (db_id, sql) in enumerate(queries):
+        def run(db_id, sql):
+            with semaphores[db_id]:
+                deadline = min(batch_deadline, time.monotonic() + timeout)
+                if time.monotonic() >= deadline:
+                    return None
                 try:
-                    processed_sql = self._preprocess_sql_for_execution(sql)
+                    with self.get_connection(db_id) as conn:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            return None
+                        if isinstance(conn, sqlite3.Connection):
+                            # SQLite does not invoke the progress callback while
+                            # waiting on another connection's transaction lock.
+                            conn.execute(f"PRAGMA busy_timeout = {int(remaining * 1000)}")
+                            conn.set_progress_handler(lambda: time.monotonic() >= deadline, 1000)
+                        result = action(conn, sql)
+                        if (isinstance(conn, sqlite3.Connection) and not result.success
+                                and result.error == "database is locked"
+                                and time.monotonic() + 0.001 >= deadline):
+                            # busy_timeout is rounded down to milliseconds.
+                            return None
+                except Exception as exc:
+                    result = QueryResult(success=False, error=f"{type(exc).__name__}: {exc}")
+                if time.monotonic() >= deadline:
+                    return None
+                return result
+
+        executor = ThreadPoolExecutor(max_workers=self.max_workers)
+        futures = {}
+        try:
+            for idx, (db_id, sql) in enumerate(queries):
+                if time.monotonic() >= batch_deadline:
+                    break
+                try:
+                    statement = self._preprocess_sql_for_execution(sql)
                 except Exception as exc:
                     results[idx] = QueryResult(success=False, error=f"Preprocessing error: {exc}")
                     continue
-                futures[executor.submit(explain_with_limit, idx, db_id, processed_sql)] = idx
+                futures[executor.submit(run, db_id, statement)] = idx
 
-            try:
-                if futures:
-                    for future in as_completed(futures, timeout=self.query_timeout*len(futures)):
-                        future.result()
-            except TimeoutError:
-                self.logger.warning("Batch explain timed out")
-
+            done, pending = wait(futures, timeout=max(0, batch_deadline - time.monotonic()))
+            for future in done:
+                result = future.result()
+                if result is not None:
+                    results[futures[future]] = result
+            if pending:
+                self.logger.warning("Batch execution timed out")
+        finally:
+            # The executor context manager would wait for running drivers
+            # even when their results have already been discarded.
+            executor.shutdown(wait=False, cancel_futures=True)
         return results
 
     def compare_queries(self, db_id: str, sql1: str, sql2: str) -> Dict[str, Any]:
