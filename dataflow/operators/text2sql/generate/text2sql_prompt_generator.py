@@ -15,6 +15,8 @@ from dataflow.utils.text2sql.database_manager import DatabaseManager
 
 @OPERATOR_REGISTRY.register()
 class Text2SQLPromptGenerator(OperatorABC):
+    optional_input_parameters = frozenset({"input_evidence_key"})
+
     def __init__(self, 
                 database_manager: DatabaseManager,
                 prompt_template: Union[Text2SQLPromptGeneratorPrompt, Text2VecSQLPromptGeneratorPrompt, DIYPromptABC] = None
@@ -58,7 +60,7 @@ class Text2SQLPromptGenerator(OperatorABC):
     def run(self, storage: DataFlowStorage, 
             input_question_key: str = "question",
             input_db_id_key: str = "db_id",
-            input_evidence_key: str = "evidence",
+            input_evidence_key: Optional[str] = "evidence",
             output_prompt_key: str = "prompt"
         ):
         self.input_question_key = input_question_key

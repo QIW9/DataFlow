@@ -118,8 +118,15 @@ class PipelineABC(ABC):
         for op_node in self.op_nodes_list:
             # check if accumulated_keys have the input keys of this operator
             # print(op_node, op_node.input_keys, op_node.output_keys)
-            for input_key in op_node.input_keys:
+            # Omit absent optional edges while preserving the operator kwargs.
+            # Available optional fields still participate in the graph.
+            optional = getattr(op_node.op_obj, "optional_input_parameters", ())
+            for input_key in list(op_node.input_keys):
                 if input_key not in self.accumulated_keys[-1]:
+                    if op_node.input_key_nodes[input_key].key_para_name in optional:
+                        op_node.input_keys.remove(input_key)
+                        del op_node.input_key_nodes[input_key]
+                        continue
                     error_msg.append(
                         {
                             "input_key": input_key,
