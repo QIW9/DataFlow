@@ -19,16 +19,14 @@ class FormatStrPromptedGenerator(OperatorABC):
             self,
             llm_serving: LLMServingABC, 
             system_prompt: str =  "You are a helpful agent.",
-            prompt_template: Union[FormatStrPrompt, DIYPromptABC] = FormatStrPrompt,
+            prompt_template: Union[FormatStrPrompt, DIYPromptABC, None] = None,
             json_schema: dict = None,
         ):
         self.logger = get_logger()
         self.llm_serving = llm_serving
         self.system_prompt = system_prompt
-        self.prompt_template = prompt_template
+        self.prompt_template = FormatStrPrompt() if prompt_template is None else prompt_template
         self.json_schema = json_schema
-        if prompt_template is None:
-            raise ValueError("prompt_template cannot be None")
 
     def run(
             self, 
