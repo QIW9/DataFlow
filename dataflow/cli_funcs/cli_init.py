@@ -37,23 +37,22 @@ def _copy_examples():
 def cli_init(subcommand):
     print(f'{Fore.GREEN}Initializing in current working directory...{Style.RESET_ALL}')
     
-    # base initialize that only contain default scripts
-    if subcommand == "base":
+    if subcommand in ("base", "all"):
         _copy_pipelines()
         _copy_examples()
         _copy_playground()
-    # if subcommand == "model_zoo":
-    #     _copy_train_scripts()
-    #     _copy_demo_runs() 
-    #     _copy_demo_configs()
-    #     _copy_dataset_json()
-    # # base initialize that only contain default scripts
-    # if subcommand == "backbone":
-    #     _copy_train_scripts()
-    #     _copy_demo_runs() 
-    #     _copy_demo_configs()
-    #     _copy_dataset_json()
-    # print(f'{Fore.GREEN}Successfully initialized IMDLBenCo scripts.{Style.RESET_ALL}')
+    elif subcommand == "reasoning":
+        pipelines = DataFlowPath.get_dataflow_pipelines_dir()
+        for script in sorted(pipelines.glob("*/reasoning*.py")):
+            target = Path.cwd() / script.relative_to(pipelines)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copy_file(script, target)
+        data = DataFlowPath.get_dataflow_example_dir() / "ReasoningPipeline"
+        target = Path.cwd() / "example_data" / data.name
+        target.mkdir(parents=True, exist_ok=True)
+        copy_files_recursively(data, target)
+    else:
+        raise ValueError(f"Unknown initialization template: {subcommand}")
 
 
 def init_repo_scaffold(

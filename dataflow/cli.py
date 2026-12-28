@@ -230,7 +230,7 @@ app.add_typer(init_app, name="init")
 @init_app.callback(invoke_without_command=True)
 def init_root(
     ctx: typer.Context,
-    sub: str = typer.Option("base", help="Which part to init (e.g. all, reasoning, base)")
+    sub: str = typer.Option("base", help="Templates to copy: base (default), all, or reasoning")
 ):
     """
     dataflow init [SUBCOMMAND]
@@ -238,7 +238,9 @@ def init_root(
     """
     # 如果调用时没有子命令，执行 base init（保留兼容原来 behavior）
     if ctx.invoked_subcommand is None:
-        _echo(f"Initializing (base): {sub}", "cyan")
+        if sub not in {"base", "all", "reasoning"}:
+            raise typer.BadParameter("Expected base, all, or reasoning", param_hint="--sub")
+        _echo(f"Initializing: {sub}", "cyan")
         try:
             # cli_init 在 dataflow.cli_funcs.cli_init 中实现，保持原有逻辑
             cli_init(subcommand=sub)
