@@ -1145,11 +1145,7 @@ class StreamBatchedFileStorage(BatchedFileStorage):
                 return pd.read_csv(file_path, nrows=0).columns.tolist()
             
             elif ext == "jsonl":
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    for line in f:
-                        if line.strip():
-                            return list(json.loads(line).keys())
-                return []
+                return self._jsonl_columns(file_path)
 
             elif ext == "parquet":
                 # Restore pandas columns, excluding stored indexes, without reading rows.
@@ -1165,6 +1161,22 @@ class StreamBatchedFileStorage(BatchedFileStorage):
             self.logger.warning(f"Failed to read column metadata from {file_path}: {e}. Returning no columns.")
         return []
 
+    def _jsonl_columns(self, file_path):
+        """Collect top-level field names in first-seen order without storing rows."""
+        stat = os.stat(file_path)
+        identity = (os.path.realpath(file_path), stat.st_ino, stat.st_size, stat.st_mtime_ns)
+        if identity != getattr(self, "_column_identity", None):
+            names = {}
+            with open(file_path, encoding="utf-8") as stream:
+                for line in stream:
+                    if line.strip():
+                        row = json.loads(line)
+                        if isinstance(row, dict):
+                            names.update(dict.fromkeys(row))
+            self._column_names = tuple(names)
+            self._column_identity = identity
+        return list(self._column_names)
+
     def _load_local_file(self, file_path: str, file_type: str,batchsize: int=None) -> pd.DataFrame:
         """Load data from local file based on file type."""
         file_type = file_type.lower()
@@ -1178,7 +1190,7 @@ class StreamBatchedFileStorage(BatchedFileStorage):
 
         try:
             if file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False)
+                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False, convert_axes=False)
             elif file_type == "csv":
                 return pd.read_csv(file_path, chunksize=batchsize)
             return super()._load_local_file(file_path, file_type)
@@ -1260,6 +1272,9 @@ class StreamBatchedFileStorage(BatchedFileStorage):
         file_path = self._get_cache_file_path(self.operator_step)
         local_cache = self.cache_type if self.operator_step != 0 else file_path.split(".")[-1].lower()
         
+        columns = None
+        if local_cache == "jsonl" and not (self.operator_step == 0 and self.jsonl_read_policy):
+            columns = self._jsonl_columns(file_path)
         reader = self._load_local_file(file_path, local_cache, self.batch_size)
         
         if isinstance(reader, pd.DataFrame):
@@ -1276,6 +1291,9 @@ class StreamBatchedFileStorage(BatchedFileStorage):
                 if len(chunk):
                     # pandas chunk readers keep the file's row numbers as the
                     # index; start every batch at 0 like the other batch paths.
+                    if columns:
+                        # pandas may infer different columns for each chunk.
+                        chunk = chunk.reindex(columns=columns)
                     yield chunk.reset_index(drop=True)
         finally:
             close = getattr(reader, "close", None)
