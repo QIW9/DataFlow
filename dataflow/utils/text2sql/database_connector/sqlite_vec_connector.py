@@ -1,5 +1,5 @@
 from typing import Dict, Any, Optional, Tuple
-from ..base import DatabaseConnectorABC, DatabaseInfo, QueryResult
+from ..base import DatabaseConnectorABC, DatabaseInfo, QueryResult, result_keys
 import sqlite3
 import glob
 import os
@@ -319,7 +319,8 @@ class SQLiteVecConnector(DatabaseConnectorABC):
             
             rows = cursor.fetchall()
             columns = [desc[0] for desc in cursor.description] if cursor.description else []
-            data = [dict(zip(columns, row)) for row in rows] if columns else []
+            keys = result_keys(columns)
+            data = [dict(zip(keys, row)) for row in rows] if keys else []
             
             return QueryResult(
                 success=True,
@@ -353,7 +354,8 @@ class SQLiteVecConnector(DatabaseConnectorABC):
                 cursor.execute(sql)
             rows = cursor.fetchall()
             columns = [desc[0] for desc in cursor.description] if cursor.description else []
-            data = [dict(zip(columns, row)) for row in rows] if columns else []
+            keys = result_keys(columns)
+            data = [dict(zip(keys, row)) for row in rows] if keys else []
             return QueryResult(
                 success=True,
                 data=data,

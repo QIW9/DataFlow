@@ -1,4 +1,5 @@
 from typing import Dict, List, Optional, Any, Tuple
+from collections import Counter
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
 import threading
@@ -280,7 +281,7 @@ class DatabaseManager:
             return comparison
         
         # Compare columns
-        if set(result1.columns) != set(result2.columns):
+        if Counter(result1.columns) != Counter(result2.columns):
             comparison['differences'].append(
                 f'Column mismatch: {result1.columns} vs {result2.columns}'
             )

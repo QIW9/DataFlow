@@ -22,6 +22,26 @@ class QueryResult:
     error: Optional[str] = None
     row_count: int = 0
 
+
+def result_keys(columns: List[str]) -> List[str]:
+    """Retain original column metadata while making each row key unique."""
+    reserved = set(columns)
+    keys = []
+    counts = {}
+    for name in columns:
+        number = counts.get(name, 0) + 1
+        if number == 1:
+            key = name
+        else:
+            key = f"{name}__{number}"
+            while key in reserved:
+                number += 1
+                key = f"{name}__{number}"
+        counts[name] = number
+        keys.append(key)
+    return keys
+
+
 # ============== Base Database Connector ==============
 class DatabaseConnectorABC(ABC):
     
