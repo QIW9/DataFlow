@@ -121,6 +121,7 @@ def run_legacy_pipeline(
 
         if node.op_obj is not None:
             storage = node.storage
+            storage._empty_input_keys = pipeline.accumulated_keys[step]
             start = resume_batch if step == resume_step else 0
             if batch_size is None:
                 batches = ((0, None),)
@@ -128,6 +129,7 @@ def run_legacy_pipeline(
                 storage.batch_size = batch_size
                 batches = enumerate(storage.iter_batches())
 
+            saw_input = False
             for batch, frame in tqdm(
                 batches,
                 desc=f"\033[1;36mRunning {node.op_name} with batch size={batch_size}\033[0m",
@@ -135,6 +137,7 @@ def run_legacy_pipeline(
                 dynamic_ncols=True,
                 colour="cyan",
             ):
+                saw_input = True
                 if batch < start:
                     continue
                 _run_operator(
@@ -146,6 +149,15 @@ def run_legacy_pipeline(
                     resume_batch = batch + 1 if batch_size is not None else 0
                     with cache_path.open("w", encoding="utf-8") as stream:
                         stream.write(f"{step},{resume_batch}\n")
+
+            if not saw_input and not start and batch_size is not None:
+                # Publish a real empty result instead of leaving a previous
+                # run's file in place. JSONL has no header for an empty stage.
+                import pandas as pd
+
+                _run_operator(
+                    node, frame=pd.DataFrame(columns=storage._empty_input_keys), batch_step=0,
+                )
 
             if hasattr(node.op_obj, "shutdown"):
                 pipeline.logger.debug(

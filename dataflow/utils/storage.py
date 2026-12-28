@@ -685,6 +685,9 @@ class FileStorage(DataFlowStorage):
             local_cache = self.cache_type
 
         dataframe = self._load_local_file(file_path, local_cache)
+        if self.operator_step > 0 and not len(dataframe) and not len(dataframe.columns):
+            # A zero-row JSONL file cannot encode the previous step's columns.
+            dataframe = dataframe.reindex(columns=getattr(self, "_empty_input_keys", []))
         return self._convert_output(dataframe, output_type)
         
     def write(self, data: Any) -> Any:

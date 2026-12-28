@@ -307,6 +307,7 @@ def run_checkpointed_pipeline(pipeline, directory, batch_size, config, streaming
                 if node.op_obj is None or step < resume_step:
                     continue
                 storage = node.storage
+                storage._empty_input_keys = pipeline.accumulated_keys[step]
                 start = resume_batch if step == resume_step else 0
                 if hasattr(storage, "_dataframe_buffer"):
                     storage._dataframe_buffer.clear()
@@ -344,7 +345,7 @@ def run_checkpointed_pipeline(pipeline, directory, batch_size, config, streaming
                 if processed == 0:
                     # Materialize empty output so downstream steps have an input.
                     storage.batch_step = 0
-                    storage._active_batch = pd.DataFrame()
+                    storage._active_batch = pd.DataFrame(columns=storage._empty_input_keys)
                     try:
                         node.op_obj.run(storage=storage, **node.kwargs)
                         _require_output(storage)
