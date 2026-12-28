@@ -84,7 +84,7 @@ class ClickHouseConnectionPool:
         with self._cond:
             while True:
                 if self._closed:
-                    raise ClickHousePoolError("Pool is closed.")
+                    raise self.ClickHousePoolError("Pool is closed.")
 
                 if self._pool:
                     client = self._pool.pop()
