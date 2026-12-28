@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 import atexit
 import signal
 import tempfile
-import weakref
 
 from dataflow import get_logger
 import numpy as np
@@ -91,6 +90,36 @@ class DataFlowStorage(ABC):
         body = "\n".join(attr_strs)
         return f"<{self.__class__.__name__} Object:\n{body}\n>"
     # ---------------------------
+
+
+# Keep a writer alive only while there is work to do at shutdown.
+_exit_storages = set()
+_previous_handlers = {}
+
+
+def _flush_pending(reason):
+    # Flush each owner once. A failure on one destination must not prevent
+    # unrelated writers or the application's previous handler from running.
+    for storage in list(_exit_storages):
+        try:
+            storage._flush_if_dirty(reason)
+        except Exception:
+            storage.logger.exception("Failed to flush lazy storage during shutdown")
+
+
+atexit.register(_flush_pending, "atexit")
+
+
+def _flush_on_signal(signum, frame):
+    _flush_pending(f"signal:{signum}")
+    previous = _previous_handlers.get(signum, signal.SIG_DFL)
+    if callable(previous):
+        previous(signum, frame)
+    elif previous != signal.SIG_IGN:
+        signal.signal(signum, signal.SIG_DFL)
+        os.kill(os.getpid(), signum)
+
+
 class LazyFileStorage(DataFlowStorage):
     """
     LazyFileStorage
@@ -203,30 +232,15 @@ class LazyFileStorage(DataFlowStorage):
 
     # ---------- 生命周期 & 信号 ----------
     def _register_exit_hooks(self):
-        _self_ref = weakref.ref(self)
-        atexit.register(lambda: _self_ref() and _self_ref()._flush_if_dirty(reason="atexit"))
         for sig in (signal.SIGINT, signal.SIGTERM):
             try:
-                signal.signal(sig, self._make_signal_handler(sig))
-            except Exception:
-                # 某些环境（子线程/受限容器）可能设置失败
+                current = signal.getsignal(sig)
+                if current not in (_flush_on_signal, signal.SIG_IGN):
+                    _previous_handlers[sig] = current
+                    signal.signal(sig, _flush_on_signal)
+            except (ValueError, OSError):
+                # Only the main thread may install process signal handlers.
                 pass
-
-    def _make_signal_handler(self, sig):
-        def handler(signum, frame):
-            try:
-                self._flush_if_dirty(reason=f"signal:{signum}")
-            finally:
-                try:
-                    signal.signal(signum, signal.SIG_DFL)
-                except Exception:
-                    pass
-                try:
-                    os.kill(os.getpid(), signum)
-                except Exception:
-                    # 某些解释器环境不允许再次发送信号，忽略
-                    pass
-        return handler
 
     def _flush_if_dirty(self, reason: str):
         with self._lock:
@@ -234,8 +248,6 @@ class LazyFileStorage(DataFlowStorage):
         if dirty:
             self.logger.info(f"[flush] Triggered by {reason}, flushing...")
             self.flush_all()
-        else:
-            self.logger.info(f"[flush] Triggered by {reason}, but no dirty buffers.")
 
     # ---------- step & 路径 ----------
     def _get_cache_file_path(self, step) -> str:
@@ -373,6 +385,8 @@ class LazyFileStorage(DataFlowStorage):
         with self._lock:
             self._buffers[target_step] = dataframe.reset_index(drop=True)
             self._dirty_steps.add(target_step)
+            if self._save_on_exit:
+                _exit_storages.add(self)
 
         self.logger.success(f"[buffer] Buffered data for step {target_step} (type={self.cache_type}); not persisted yet.")
         return self._get_cache_file_path(target_step)
@@ -426,6 +440,10 @@ class LazyFileStorage(DataFlowStorage):
             with self._lock:
                 if self._buffers.get(step) is df:
                     self._dirty_steps.discard(step)
+                    if not self._dirty_steps or (
+                        not self._flush_all_steps and max(self._buffers) not in self._dirty_steps
+                    ):
+                        _exit_storages.discard(self)
             self.logger.success(f"[flush] Persisted step {step} -> {file_path}")
         finally:
             try:
