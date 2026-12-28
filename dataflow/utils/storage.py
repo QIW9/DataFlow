@@ -27,7 +27,9 @@ def _clean_surrogates(obj: Any) -> Any:
         return {k: _clean_surrogates(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [_clean_surrogates(item) for item in obj]
-    if obj is None or isinstance(obj, (int, float, bool)):
+    # Keep pandas sentinels until the writer chooses the missing-value
+    # representation. Stringifying them would also lose literal "<NA>" text.
+    if obj is None or obj is pd.NA or obj is pd.NaT or isinstance(obj, (int, float, bool)):
         return obj
     try:
         return _clean_surrogates(str(obj))

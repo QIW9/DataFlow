@@ -48,3 +48,30 @@ def test_nested_weights_and_missing_values(tmp_path, fmt):
     if fmt == "json":
         record, = record
     assert record == {"url": "示例/a", "weights": [1e-11, 1.2345678901234567, None, None]}
+
+
+@pytest.mark.parametrize("cls,fmt", [
+    (FileStorage, "json"), (FileStorage, "jsonl"), (LazyFileStorage, "jsonl"),
+    (BatchedFileStorage, "jsonl"), (StreamBatchedFileStorage, "jsonl"),
+])
+@pytest.mark.parametrize("as_frame", [False, True])
+def test_pandas_missing_weights_are_null_without_coercing_text(tmp_path, cls, fmt, as_frame):
+    import pandas as pd
+
+    rows = [
+        {"value": pd.NA, "weights": [1.23e-11, {"missing": pd.NaT}]},
+        {"value": pd.NaT, "weights": [pd.NA, 0.1234567890123]},
+        {"value": "<NA>", "weights": ["NaT", "nan"]},
+    ]
+    opts = {"save_on_exit": False} if cls is LazyFileStorage else {}
+    store = cls(str(tmp_path / "input.jsonl"), str(tmp_path), "p", fmt, **opts).step()
+    store.write(pd.DataFrame(rows, dtype=object) if as_frame else rows)
+    if cls is LazyFileStorage:
+        store.flush_all()
+    data = (tmp_path / ("p_step1." + fmt)).read_text()
+    result = json.loads(data) if fmt == "json" else [json.loads(s) for s in data.splitlines()]
+    assert result == [
+        {"value": None, "weights": [1.23e-11, {"missing": None}]},
+        {"value": None, "weights": [None, 0.1234567890123]},
+        {"value": "<NA>", "weights": ["NaT", "nan"]},
+    ]
