@@ -83,12 +83,19 @@ class PromptedRefiner(OperatorABC):
             self.logger.info("Text generation completed.")
         except Exception as e:
             self.logger.error(f"Error during text generation: {e}")
-            return
+            raise
 
+        if not isinstance(generated_outputs, (list, tuple)):
+            raise RuntimeError("Expected a batch of refinement responses")
         if len(generated_outputs) != len(valid_positions):
             raise RuntimeError(
                 f"Response count mismatch: expected {len(valid_positions)}, got {len(generated_outputs)}"
             )
+
+        # A transport failure can appear as a None placeholder in a full
+        # batch. Do not publish a partial rewrite or advance the checkpoint.
+        if any(not isinstance(value, str) or not value.strip() for value in generated_outputs):
+            raise RuntimeError("Refinement failed or returned an empty response")
 
         # Add the generated content back to the dataframe; skipped rows keep their original text
         aligned_outputs = dataframe[self.input_key].tolist()
