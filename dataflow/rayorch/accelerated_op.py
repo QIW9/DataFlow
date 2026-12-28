@@ -8,6 +8,7 @@ import pandas as pd
 
 from dataflow.core.operator import OperatorABC
 from dataflow.utils.storage import DataFlowStorage
+from dataflow.utils.training_operator_batch import row_offset
 
 from .memory_storage import InMemoryStorage
 
@@ -293,7 +294,7 @@ class RayAcceleratedOperator(OperatorABC, Generic[_INITP, _RUNP]):
         ]
         self._ensure_initialized()
         locations = df.attrs.get("dataflow_source_locations")
-        outer_offset = getattr(storage, "batch_step", 0) * (getattr(storage, "batch_size", None) or 0)
+        outer_offset = row_offset(storage)
         run_params = [
             {
                 "args": args,
