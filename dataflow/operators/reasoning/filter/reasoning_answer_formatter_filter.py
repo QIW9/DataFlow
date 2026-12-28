@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 from dataflow.utils.registry import OPERATOR_REGISTRY
 from dataflow import get_logger
@@ -12,11 +11,35 @@ class ReasoningAnswerFormatterFilter(OperatorABC):
         
         self.logger = get_logger()
 
+    @staticmethod
     def is_valid_answer(answer: str) -> bool:
-        # check final answer in \boxed{} or not 
-        # if not re.search(r'\\boxed{.*}', answer):
-        #     return False
-        return True 
+        """Check the last boxed answer, including nested LaTeX groups."""
+        if not isinstance(answer, str):
+            return False
+        marker = r"\boxed"
+        pos = answer.rfind(marker)
+        if pos < 0:
+            return False
+        start = pos + len(marker)
+        while start < len(answer) and answer[start].isspace():
+            start += 1
+        if start == len(answer) or answer[start] != "{":
+            return False
+        depth = 1
+        pos = start + 1
+        while pos < len(answer):
+            if answer[pos] == "\\":
+                # An escaped brace is part of the expression.
+                pos += 2
+                continue
+            if answer[pos] == "{":
+                depth += 1
+            elif answer[pos] == "}":
+                depth -= 1
+                if depth == 0:
+                    return bool(answer[start + 1:pos].strip())
+            pos += 1
+        return False
 
     @staticmethod
     def get_desc(lang: str = "zh"):
@@ -69,12 +92,8 @@ class ReasoningAnswerFormatterFilter(OperatorABC):
         dataframe = storage.read("dataframe")
         self._validate_dataframe(dataframe)
         
-        indexes =  np.zeros(len(dataframe)).astype(int)
-        for i, item in dataframe.iterrows():
-            answer = item[self.input_key]
-            if ReasoningAnswerFormatterFilter.is_valid_answer(answer):
-                indexes[i] = 1
-        dataframe = dataframe[np.array(indexes) == 1]
+        valid = dataframe[self.input_key].map(self.is_valid_answer).astype(bool)
+        dataframe = dataframe.loc[valid]
 
         output_file = storage.write(dataframe)
         self.logger.info(f"Results saved to {output_file}")
