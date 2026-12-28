@@ -109,7 +109,7 @@ class SentenceNumberFilter(OperatorABC):
         self.logger.info(f"Running {self.__class__.__name__} with input_key = {self.input_key} and output_key = {self.output_key}...")
 
         valid_check = []
-        SENT_PATTERN = re.compile(r'\b[^.!?\n]+[.!?]*', flags=re.UNICODE)
+        SENT_PATTERN = re.compile(r'\b[^.!?。！？\n]+[.!?。！？]*', flags=re.UNICODE)
 
         for text in tqdm(dataframe[self.input_key], desc=f"Implementing {self.__class__.__name__}"):
             if isinstance(text, str) and text:
