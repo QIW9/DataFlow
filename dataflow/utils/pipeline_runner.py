@@ -189,8 +189,8 @@ def run_compiled_pipeline(
                 batch_size,
                 {"compatibility": "resume_from_last"},
             )
-    if not resume_from_last:
-        _check_manifest_ownership(pipeline)
+    # A change of storage type can also route a default run through this path.
+    _check_manifest_ownership(pipeline)
     return run_legacy_pipeline(pipeline, resume_step, batch_size, resume_from_last)
 
 
@@ -198,12 +198,12 @@ def _check_manifest_ownership(pipeline):
     """Never let a legacy rerun overwrite files owned by an automatic checkpoint."""
     import json
 
-    from dataflow.utils.storage import FileStorage
+    from dataflow.utils.storage import FileStorage, LazyFileStorage
 
     outputs = {}
     for node in pipeline.op_nodes_list:
         storage = node.storage
-        if node.op_obj is None or not isinstance(storage, FileStorage):
+        if node.op_obj is None or not isinstance(storage, (FileStorage, LazyFileStorage)):
             continue
         manifest = Path(storage.cache_path).resolve() / ".dataflow_checkpoint" / "manifest.json"
         output = storage._get_cache_file_path(storage.operator_step + 1)
@@ -216,7 +216,11 @@ def _check_manifest_ownership(pipeline):
             state = json.load(stream)
         if not isinstance(state, dict) or not isinstance(state.get("files"), dict):
             raise ValueError("Invalid checkpoint manifest")
-        if paths.intersection(state["files"]):
+        owned = state["files"]
+        if paths.intersection(owned) or any(
+            target.exists() and existing.exists() and target.samefile(existing)
+            for target in map(Path, paths) for existing in map(Path, owned)
+        ):
             raise ValueError(
                 "Existing checkpoint owns the requested outputs. "
                 "Use a new cache directory or a different output prefix to recompute."
