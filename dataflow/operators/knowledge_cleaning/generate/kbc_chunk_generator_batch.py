@@ -108,15 +108,19 @@ class KBCChunkGeneratorBatch(OperatorABC):
             elif text_path.endswith(('.json', '.jsonl')):
                 with open(text_path, 'r', encoding='utf-8') as f:
                     data = json.load(f) if text_path.endswith(
-                        '.json') else [json.loads(line) for line in f]
-                text_fields = ['text', 'content', 'body']
-                for field in text_fields:
-                    if isinstance(data, list) and len(data) > 0 and field in data[0]:
-                        texts.append("\n".join([item[field] for item in data]))
-                    elif isinstance(data, dict) and field in data:
-                        texts.append(data[field])
-                if (field not in text_fields):
-                    raise ValueError("No text field found in JSON input")
+                        '.json') else [json.loads(line) for line in f if line.strip()]
+                # Select one field per record, then append exactly one slot
+                # per file, preserving empty slots and the original ordering.
+                records = data if isinstance(data, list) else [data]
+                parts = []
+                for record in records:
+                    if isinstance(record, dict):
+                        for field in ("text", "content", "body"):
+                            value = record.get(field)
+                            if isinstance(value, str) and value.strip():
+                                parts.append(value)
+                                break
+                texts.append("\n".join(parts))
             else:
                 raise ValueError(f"Unsupported file format for {text_path}")
 
