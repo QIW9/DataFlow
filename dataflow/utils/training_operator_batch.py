@@ -33,6 +33,14 @@ def transform_rows(storage, transform, output_columns, input_columns=()):
     return output_columns
 
 
+def row_offset(storage):
+    """Return the logical row offset for a storage batch or an explicitly sliced group."""
+    offset = getattr(storage, "row_offset", None)
+    if offset is not None:
+        return offset
+    return getattr(storage, "batch_step", 0) * (getattr(storage, "batch_size", None) or 0)
+
+
 def evaluate_rows(storage, validator, *, output_valid_key, output_error_key, input_columns=()):
     """Evaluate training-data rows and append aligned validity/error columns.
 
@@ -47,6 +55,7 @@ def evaluate_rows(storage, validator, *, output_valid_key, output_error_key, inp
     _validate_output_columns(frame, output_columns)
     locations = frame.attrs.get("dataflow_source_locations")
     records = frame.to_dict("records") if len(frame.columns) else [{} for _ in range(len(frame))]
+    offset = row_offset(storage)
     valid_values = []
     error_values = []
     for position, row in enumerate(records):
@@ -54,7 +63,7 @@ def evaluate_rows(storage, validator, *, output_valid_key, output_error_key, inp
             validator(row)
         except TrainingDataError as error:
             detail = {"field": error.field, "code": error.code, "message": str(error),
-                      "row": position + 1 + (getattr(storage, "batch_step", 0) * (getattr(storage, "batch_size", None) or 0))}
+                      "row": offset + position + 1}
             if locations is not None:
                 detail["source_location"] = locations[position]
             valid_values.append(False)

@@ -4,6 +4,7 @@ import inspect
 from dataflow.logger import get_logger
 from dataflow.core import OperatorABC
 from dataflow.utils.storage import DataFlowStorage, DummyStorage, FileStorage
+from dataflow.utils.training_operator_batch import row_offset
 from tqdm import tqdm
 import pandas as pd
 P = ParamSpec("P")
@@ -75,12 +76,17 @@ class BatchWrapper(Generic[P, R]):
         num_batches = (len(whole_dataframe) + self._batch_size - 1) // self._batch_size  # Calculate number of batches
 
         self._logger.info(f"Total {len(whole_dataframe)} items, will process in {num_batches} batches of size {self._batch_size}.")
+        locations = whole_dataframe.attrs.get("dataflow_source_locations")
+        outer_offset = row_offset(storage)
         outputs = []
         for batch_num in tqdm(range(num_batches)):
             start_index = batch_num * self._batch_size
             end_index = min((batch_num + 1) * self._batch_size, len(whole_dataframe))
             batch_df = whole_dataframe.iloc[start_index:end_index].copy()
-            # Clear and write the current batch
+            # pandas carries the whole attrs dict through iloc, including other rows.
+            if locations is not None:
+                batch_df.attrs["dataflow_source_locations"] = locations[start_index:end_index]
+            self._dummy_storage.row_offset = outer_offset + start_index
             self._dummy_storage.set_data(batch_df)
             self._dummy_storage.set_file_name_prefix(
                 f"{storage.file_name_prefix}_step{storage.operator_step}_batch{batch_num}"
