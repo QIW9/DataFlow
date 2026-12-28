@@ -51,7 +51,11 @@ class _OpRunner:
     ) -> list[list[dict]]:
         outputs = []
         for records, params in zip(record_groups, run_params, strict=True):
-            storage = InMemoryStorage(pd.DataFrame(records))
+            frame = pd.DataFrame(records)
+            if params.get("locations") is not None:
+                frame.attrs["dataflow_source_locations"] = params["locations"]
+            storage = InMemoryStorage(frame)
+            storage.row_offset = params.get("row_offset", 0)
             self.op.run(storage, *params["args"], **params["kwargs"])
             outputs.append(storage.result.to_dict("records"))
         return outputs
@@ -288,11 +292,18 @@ class RayAcceleratedOperator(OperatorABC, Generic[_INITP, _RUNP]):
             for start in range(0, len(records), chunk_size)
         ]
         self._ensure_initialized()
-        run_params: dict = {"args": args, "kwargs": kwargs}
-        result = self._executor.run(
-            record_groups,
-            [run_params] * len(record_groups),
-        )
+        locations = df.attrs.get("dataflow_source_locations")
+        outer_offset = getattr(storage, "batch_step", 0) * (getattr(storage, "batch_size", None) or 0)
+        run_params = [
+            {
+                "args": args,
+                "kwargs": kwargs,
+                "row_offset": outer_offset + start,
+                "locations": locations[start:start + chunk_size] if locations is not None else None,
+            }
+            for start in range(0, len(records), chunk_size)
+        ]
+        result = self._executor.run(record_groups, run_params)
         output_records = [
             record
             for group in result.outputs
