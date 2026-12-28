@@ -272,6 +272,8 @@ class LazyFileStorage(DataFlowStorage):
             elif file_type == "jsonl":
                 return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
             elif file_type == "csv":
+                if self.operator_step > 0 and not os.path.getsize(file_path):
+                    return pd.DataFrame()
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
                 return pd.read_parquet(file_path)
@@ -353,7 +355,9 @@ class LazyFileStorage(DataFlowStorage):
         返回该 step 对应未来落盘的文件路径，便于日志对齐。
         """
         if isinstance(data, list):
-            if len(data) > 0 and isinstance(data[0], dict):
+            if not data:
+                dataframe = pd.DataFrame()
+            elif isinstance(data[0], dict):
                 cleaned_data = [_clean_surrogates(item) for item in data]
                 dataframe = pd.DataFrame(cleaned_data)
             else:
@@ -414,7 +418,8 @@ class LazyFileStorage(DataFlowStorage):
             elif self.cache_type == "jsonl":
                 df.to_json(tmp_path, orient="records", lines=True, force_ascii=False)
             elif self.cache_type == "csv":
-                df.to_csv(tmp_path, index=False)
+                if len(df.columns):
+                    df.to_csv(tmp_path, index=False)
             elif self.cache_type == "parquet":
                 df.to_parquet(tmp_path)
             elif self.cache_type == "pickle":
@@ -602,6 +607,8 @@ class FileStorage(DataFlowStorage):
             elif file_type == "jsonl":
                 return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
             elif file_type == "csv":
+                if self.operator_step > 0 and not os.path.getsize(file_path):
+                    return pd.DataFrame()
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
                 return pd.read_parquet(file_path)
@@ -694,7 +701,9 @@ class FileStorage(DataFlowStorage):
         """
         # 转换数据为DataFrame
         if isinstance(data, list):
-            if len(data) > 0 and isinstance(data[0], dict):
+            if not data:
+                dataframe = pd.DataFrame()
+            elif isinstance(data[0], dict):
                 # 清洗列表中的每个字典
                 cleaned_data = [_clean_surrogates(item) for item in data]
                 dataframe = pd.DataFrame(cleaned_data)
@@ -724,7 +733,11 @@ class FileStorage(DataFlowStorage):
         elif self.cache_type == "jsonl":
             dataframe.to_json(file_path, orient="records", lines=True, force_ascii=False)
         elif self.cache_type == "csv":
-            dataframe.to_csv(file_path, index=False)
+            if not len(dataframe.columns):
+                with open(file_path, "w", encoding="utf-8"):
+                    pass
+            else:
+                dataframe.to_csv(file_path, index=False)
         elif self.cache_type == "parquet":
             dataframe.to_parquet(file_path)
         elif self.cache_type == "pickle":
