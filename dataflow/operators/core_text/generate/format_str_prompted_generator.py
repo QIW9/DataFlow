@@ -49,7 +49,11 @@ class FormatStrPromptedGenerator(OperatorABC):
         for idx, row in dataframe.iterrows():
             key_dict = {}
             for key in need_fields:
-                key_dict[key] = row[input_keys[key]]
+                column = input_keys[key]
+                if isinstance(self.prompt_template, FormatStrPrompt) and column not in row:
+                    # The template's on_missing policy also covers absent columns.
+                    continue
+                key_dict[key] = row[column]
             prompt_text = self.prompt_template.build_prompt(need_fields, **key_dict)
             llm_inputs.append(prompt_text)
         self.logger.info(f"Prepared {len(llm_inputs)} prompts for LLM generation.")

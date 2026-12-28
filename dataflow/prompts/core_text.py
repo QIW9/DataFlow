@@ -1,3 +1,5 @@
+import re
+
 from dataflow.utils.registry import PROMPT_REGISTRY
 from dataflow.core.prompt import PromptABC
 
@@ -15,17 +17,15 @@ class FormatStrPrompt(PromptABC):
             raise ValueError("on_missing must be 'raise' or 'empty'")
         self.on_missing = on_missing
 
-    def build_prompt(self, need_fields, **kwargs):
-        # Validate missing fields
-        missing = [f for f in need_fields if f not in kwargs]
-        if missing:
-            if self.on_missing == "raise":
-                raise KeyError(f"Missing fields for prompt: {missing}")
-            # Lenient mode: fill missing fields with empty strings 
-            for f in missing:
-                kwargs[f] = ""
-        
-        prompt = self.f_str_template
-        for key, value in kwargs.items():
-            prompt = prompt.replace(f"{{{key}}}", str(value))
-        return prompt
+        # Match named fields without interpreting JSON examples or expressions.
+        self.fields = tuple(dict.fromkeys(self._field.findall(f_str_template)))
+
+    _field = re.compile(r"(?<!\{)\{([^\W\d]\w*)\}(?!\})")
+
+    def build_prompt(self, need_fields=None, **kwargs):
+        # Retain the positional field argument for existing operators. Missing
+        # bindings also include names that occur only in the template.
+        missing = [name for name in self.fields if name not in kwargs]
+        if missing and self.on_missing == "raise":
+            raise KeyError(f"Missing fields for prompt: {missing}")
+        return self._field.sub(lambda match: str(kwargs.get(match.group(1), "")), self.f_str_template)
