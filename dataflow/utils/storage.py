@@ -607,7 +607,7 @@ class FileStorage(DataFlowStorage):
                 return pd.read_parquet(file_path)
             elif file_type == "pickle":
                 return pd.read_pickle(file_path)
-            elif self.cache_type == "xlsx":
+            elif file_type == "xlsx":
                 return pd.read_excel(file_path)
             else:
                 raise ValueError(f"Unsupported file type: {file_type}")
