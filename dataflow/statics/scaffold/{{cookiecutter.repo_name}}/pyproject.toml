@@ -13,7 +13,10 @@ requires-python = ">={{cookiecutter.python_version}}"
 
 [tool.setuptools]
 include-package-data = true
-packages = ["{{cookiecutter.package_name}}"]  # 显式指定主包
+
+[tool.setuptools.packages.find]
+include = ["{{cookiecutter.package_name}}", "{{cookiecutter.package_name}}.*"]
+namespaces = true
 
 [tool.setuptools.dynamic]
 version = {attr = "{{cookiecutter.package_name}}.version.__version__"}
