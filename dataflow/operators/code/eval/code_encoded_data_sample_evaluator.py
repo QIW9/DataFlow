@@ -153,8 +153,9 @@ class CodeEncodedDataSampleEvaluator(OperatorABC):
         scores = self.eval(dataframe, input_key)
         
         # Flatten the nested dictionary of scores into the dataframe
-        for idx, score_dict in enumerate(scores):
-            for key, value in score_dict.items():
-                dataframe.at[idx, key] = value
+        # Scores follow input order. Labels may be sparse, reversed or duplicated.
+        score_frame = pd.DataFrame(scores)
+        for key in score_frame:
+            dataframe[key] = score_frame[key].to_numpy()
         
         storage.write(dataframe)

@@ -73,9 +73,10 @@ class CodeLengthSampleFilter(OperatorABC):
         scores = self.scorer.eval(dataframe, self.input_key)
         
         # Add scores to dataframe
-        for idx, score_dict in enumerate(scores):
-            for key, value in score_dict.items():
-                dataframe.at[idx, key] = value
+        # Scores follow input order. Labels may be sparse, reversed or duplicated.
+        score_frame = pd.DataFrame(scores)
+        for key in score_frame:
+            dataframe[key] = score_frame[key].to_numpy()
         
         # Apply filtering based on CodeLengthScore
         results = np.ones(len(dataframe), dtype=int)
