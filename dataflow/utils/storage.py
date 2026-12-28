@@ -35,6 +35,23 @@ def _clean_surrogates(obj: Any) -> Any:
         return obj
 
 
+def _read_parquet(path):
+    """Restore array-backed Parquet list cells without changing the row index."""
+    def restore(value):
+        if isinstance(value, np.ndarray):
+            return restore(value.tolist())
+        if isinstance(value, list):
+            return [restore(item) for item in value]
+        if isinstance(value, dict):
+            return {key: restore(item) for key, item in value.items()}
+        return value
+
+    frame = pd.read_parquet(path)
+    for key in frame.select_dtypes(include=["object"]).columns:
+        frame[key] = frame[key].map(restore)
+    return frame
+
+
 class DataFlowStorage(ABC):
     """
     Abstract base class for data storage.
@@ -274,7 +291,7 @@ class LazyFileStorage(DataFlowStorage):
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
-                return pd.read_parquet(file_path)
+                return _read_parquet(file_path)
             elif file_type == "pickle":
                 return pd.read_pickle(file_path)
             else:
@@ -604,7 +621,7 @@ class FileStorage(DataFlowStorage):
             elif file_type == "csv":
                 return pd.read_csv(file_path)
             elif file_type == "parquet":
-                return pd.read_parquet(file_path)
+                return _read_parquet(file_path)
             elif file_type == "pickle":
                 return pd.read_pickle(file_path)
             elif self.cache_type == "xlsx":
