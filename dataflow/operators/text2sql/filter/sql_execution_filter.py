@@ -38,6 +38,9 @@ class SQLExecutionFilter(OperatorABC):
         '''
             remain SELECT-type queries
         '''
+        if not isinstance(sql, str) or not sql.strip():
+            self.logger.debug("Skipping empty or non-text SQL")
+            return False
         sql_wo_comments = re.sub(r'/\*.*?\*/', '', sql, flags=re.DOTALL)
         sql_wo_comments = re.sub(r'--.*', '', sql_wo_comments)
         sql_wo_comments = sql_wo_comments.strip()
@@ -71,26 +74,15 @@ class SQLExecutionFilter(OperatorABC):
         self.logger.info(f"Start to filter {len(dataframe)} SQLs")
 
         self.logger.info("Filtering SQLs using select component")
-        phase1_passed_indices = []
-        for idx, row in dataframe.iterrows():
-            sql = row[input_sql_key]
-            if self.filter_select_sql(sql):
-                phase1_passed_indices.append(idx)
+        phase1_mask = dataframe[input_sql_key].map(self.filter_select_sql).astype(bool)
+        phase1_df = dataframe.loc[phase1_mask]
+        self.logger.info(f"Phase 1 completed: {len(phase1_df)}/{len(dataframe)} SQLs passed initial filter")
 
-        self.logger.info(f"Phase 1 completed: {len(phase1_passed_indices)}/{len(dataframe)} SQLs passed initial filter")
-
-        phase1_df = dataframe.loc[phase1_passed_indices]
         sql_triples = list(zip(phase1_df[input_db_id_key].tolist(), phase1_df[input_sql_key].tolist()))
         execution_results = self.database_manager.batch_execute_queries(sql_triples)
 
-        final_indices = []
-        for idx, exec_result in enumerate(execution_results):
-            if exec_result.success:
-                final_indices.append(phase1_passed_indices[idx])
+        result_df = phase1_df.iloc[[result.success for result in execution_results]]
+        self.logger.info(f"Filter completed, remaining {len(result_df)} SQLs out of {len(dataframe)} original SQLs")
 
-        self.logger.info(f"Filter completed, remaining {len(final_indices)} SQLs out of {len(dataframe)} original SQLs")
-
-        result_df = dataframe.loc[final_indices]
-        
         output_file = storage.write(result_df)
         return []

@@ -20,6 +20,9 @@ class SQLExecutabilityFilter(OperatorABC):
         '''
             remain SELECT-type queries
         '''
+        if not isinstance(sql, str) or not sql.strip():
+            self.logger.debug("Skipping empty or non-text SQL")
+            return False
         sql_wo_comments = re.sub(r'/\*.*?\*/', '', sql, flags=re.DOTALL)
         sql_wo_comments = re.sub(r'--.*', '', sql_wo_comments)
         sql_wo_comments = sql_wo_comments.strip()
@@ -57,7 +60,7 @@ class SQLExecutabilityFilter(OperatorABC):
         self.logger.info(f"Start to filter {len(dataframe)} SQLs")
 
         # Phase 2: SQL filtering
-        phase1_mask = dataframe[input_sql_key].apply(self.filter_select_sql)
+        phase1_mask = dataframe[input_sql_key].apply(self.filter_select_sql).astype(bool)
         phase1_df = dataframe[phase1_mask].copy()
 
         self.logger.info(f"Phase 1 completed: {len(phase1_df)}/{len(dataframe)} SQLs passed initial filter")
