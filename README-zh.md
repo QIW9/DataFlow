@@ -197,7 +197,7 @@ prompted_generator = PromptedGenerator(
 )
 
 prompted_generator.run(
-    storage=self.storage.step(),  # 数据管理（细节省略）
+    storage=storage.step(),  # 数据管理（细节省略）
     input_key="problem",          # 从该列读取
     output_key="solution"         # 写入该列
 )

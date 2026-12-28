@@ -239,7 +239,7 @@ prompted_generator = PromptedGenerator(
 )
 
 prompted_generator.run(
-    storage=self.storage.step(),  # data management (details omitted)
+    storage=storage.step(),  # data management (details omitted)
     input_key="problem",          # read from this column
     output_key="solution"         # write to this column
 )
