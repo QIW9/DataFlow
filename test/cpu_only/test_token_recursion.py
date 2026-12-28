@@ -72,3 +72,17 @@ def test_single_character_multi_token_chunk(tmp_path, service, exchanges, limit)
         assert len(exchanges) == 1 and exchanges[0][0].endswith("😀")
         assert Path(result(tmp_path)[0]["out"]).read_text() == exchanges[0][1]
     assert src.read_text(encoding="utf-8") == "😀"
+
+
+def test_indivisible_character_with_an_injected_encoder():
+    from dataflow.operators.core_text import ChunkedPromptedGenerator
+
+    class Encoder:
+        def encode(self, text):
+            return list(text.encode("utf-8"))
+
+    small = ChunkedPromptedGenerator(None, max_chunk_len=1, enc=Encoder())
+    with pytest.raises(ValueError, match="single character"):
+        small._split_recursive("é")
+    exact = ChunkedPromptedGenerator(None, max_chunk_len=2, enc=Encoder())
+    assert exact._split_recursive("éé") == ["é", "é"]

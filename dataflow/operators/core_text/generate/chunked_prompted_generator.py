@@ -25,7 +25,7 @@ class ChunkedPromptedGenerator(OperatorABC):
         system_prompt: str = "You are a helpful agent.",
         json_schema: dict = None,
         max_chunk_len: int = 128000,
-        enc = tiktoken.get_encoding("cl100k_base"), # 支持len(enc.encode(text))的tokenizer都可以，比如tiktoken或HuggingFace的AutoTokenizer
+        enc=None,
         separator: str = "\n",
     ):
         self.logger = get_logger()
@@ -35,7 +35,7 @@ class ChunkedPromptedGenerator(OperatorABC):
         if type(max_chunk_len) is not int or max_chunk_len < 1:
             raise ValueError("max_chunk_len must be a positive integer")
         self.max_chunk_len = max_chunk_len
-        self.enc = enc
+        self.enc = tiktoken.get_encoding("cl100k_base") if enc is None else enc
         self.separator = separator
 
     @staticmethod
