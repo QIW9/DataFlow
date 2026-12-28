@@ -778,6 +778,23 @@ def safe_json_loads(x):
             return None
         return x  # 其它类型原样返回
 
+def _database_json_value(value):
+    """Normalize sparse fields and nested arrays before strict JSON encoding."""
+    if value is pd.NA or value is pd.NaT:
+        return None
+    if isinstance(value, np.ndarray):
+        return _database_json_value(value.tolist())
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {k: _database_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_database_json_value(v) for v in value]
+    return value
+
+
 # 安全合并列到 data 字段
 def safe_merge(row, col):
     val = row[col]
@@ -904,15 +921,16 @@ class MyScaleDBStorage(DataFlowStorage):
         pool = get_myscale_pool(self.db_config)
         with pool.get_connection() as client:
             if isinstance(data, list):
-                df = pd.DataFrame(data)
+                # Keep Python integers intact when another record omits a field.
+                df = pd.DataFrame(data, dtype=object)
             elif isinstance(data, pd.DataFrame):
-                df = data
+                df = data.copy()
             else:
                 raise ValueError(f"Unsupported data type: {type(data)}")
             # data 字段本身就是每行的内容
             if 'data' not in df.columns:
                 # 兼容直接传入 dict 列表的情况
-                df['data'] = df.apply(lambda row: row.to_dict(), axis=1)
+                df['data'] = df.to_dict(orient='records')
             # 统一处理 data 列
             df['data'] = df['data'].apply(lambda x: x if isinstance(x, dict) else (json.loads(x) if isinstance(x, str) else {}))
             # 合并所有非系统字段到 data 字段并删除原列
@@ -934,7 +952,9 @@ class MyScaleDBStorage(DataFlowStorage):
             if hasattr(self, 'parent_pipeline_id') and self.parent_pipeline_id:
                 df['parent_pipeline_id'] = df['parent_pipeline_id'].apply(lambda v: v if v else self.parent_pipeline_id)
             # data 字段转为 JSON 字符串
-            df['data'] = df['data'].apply(lambda x: json.dumps(x, ensure_ascii=False) if not isinstance(x, str) else x)
+            df['data'] = df['data'].apply(
+                lambda row: json.dumps(_database_json_value(row), ensure_ascii=False, allow_nan=False)
+            )
             # 只保留必需字段
             required_cols = ['pipeline_id', 'task_id', 'raw_data_id', 'min_hashes', 'file_id', 'filename', 'parent_pipeline_id', 'data']
             df = df[required_cols]
