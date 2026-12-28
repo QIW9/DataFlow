@@ -222,6 +222,18 @@ class PipelineCheckpoint:
                     raise ValueError("Invalid checkpoint step")
                 if batch_size is None and self.state["batch"] != 0:
                     raise ValueError("Whole-file checkpoints cannot contain a batch cursor")
+                if (
+                    self.state["step"] == 0 and self.state["batch"]
+                    and source_format == "jsonl" and policy is None
+                    and not self.state.get("logical_jsonl_batches")
+                ):
+                    with source.open(encoding="utf-8") as stream:
+                        if any(not line.strip() for line in stream):
+                            raise ValueError(
+                                "Ambiguous legacy JSONL batch cursor with blank lines; "
+                                "restart in a new checkpoint directory"
+                            )
+                self.state["logical_jsonl_batches"] = True
                 for size in self.state["files"].values():
                     if size is not None and (type(size) is not int or size < 0):
                         raise ValueError("Invalid committed output size")
@@ -247,6 +259,7 @@ class PipelineCheckpoint:
                 "step": 0,
                 "batch": 0,
                 "files": expected_files,
+                "logical_jsonl_batches": True,
             }
             atomic_json(self.path, self.state)
         # Validate every committed file before changing any uncommitted tail.

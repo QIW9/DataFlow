@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import atexit
+from io import StringIO
 import signal
 import tempfile
 import weakref
@@ -1118,6 +1119,25 @@ class BatchedFileStorage(FileStorage):
         self._dataframe_buffer.pop(self.operator_step + 1, None)
         return file_path
 
+def _jsonl_batches(file_path, batch_size):
+    """Match materialized batch cursors even when the file has blank lines."""
+    with open(file_path, encoding="utf-8") as stream:
+        lines = []
+        for line in stream:
+            if not line.strip():
+                continue
+            lines.append(line)
+            if len(lines) == batch_size:
+                yield pd.read_json(
+                    StringIO("".join(lines)), lines=True, dtype=False, convert_dates=False,
+                )
+                lines.clear()
+        if lines:
+            yield pd.read_json(
+                StringIO("".join(lines)), lines=True, dtype=False, convert_dates=False,
+            )
+
+
 class StreamBatchedFileStorage(BatchedFileStorage):
     """
     流式批量文件存储，支持按批次读写数据。
@@ -1178,7 +1198,9 @@ class StreamBatchedFileStorage(BatchedFileStorage):
 
         try:
             if file_type == "jsonl":
-                return pd.read_json(file_path, lines=True, chunksize=batchsize, dtype=False, convert_dates=False)
+                if batchsize is None:
+                    return pd.read_json(file_path, lines=True, dtype=False, convert_dates=False)
+                return _jsonl_batches(file_path, batchsize)
             elif file_type == "csv":
                 return pd.read_csv(file_path, chunksize=batchsize)
             return super()._load_local_file(file_path, file_type)
