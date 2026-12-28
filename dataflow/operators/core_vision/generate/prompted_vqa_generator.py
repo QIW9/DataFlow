@@ -53,14 +53,19 @@ class PromptedVQAGenerator(OperatorABC):
         self.logger.info(f"Loading, number of rows: {len(dataframe)}")
 
         llm_inputs = []
-        for index, row in dataframe.iterrows():
-            raw_content = row.get(self.input_key, '')
-            if raw_content:
-                llm_inputs.append(raw_content)
-        
-        llm_outputs = self.llm_serving.generate_from_input(llm_inputs, self.system_prompt)
-        
-        dataframe[self.output_key] = llm_outputs
+        positions = []
+        for position, path in enumerate(dataframe[self.input_key]):
+            if isinstance(path, str) and path.strip():
+                llm_inputs.append(path)
+                positions.append(position)
+
+        replies = self.llm_serving.generate_from_input(llm_inputs, self.system_prompt) if llm_inputs else []
+        if len(replies) != len(positions):
+            raise RuntimeError(f"Response count mismatch: expected {len(positions)}, got {len(replies)}")
+        aligned = [""] * len(dataframe)
+        for position, reply in zip(positions, replies):
+            aligned[position] = reply
+        dataframe[self.output_key] = aligned
         output_file = storage.write(dataframe)
         self.logger.info(f"Saving to {output_file}")
         self.logger.info("Prompted VQA Generator done")
