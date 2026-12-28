@@ -13,6 +13,7 @@ from transformers import AutoTokenizer
 import pandas as pd
 from dataflow.utils.registry import OPERATOR_REGISTRY
 from dataflow import get_logger
+from dataflow.utils.output_files import open_unique_output
 from dataflow.utils.storage import DataFlowStorage
 from dataflow.core import OperatorABC
 
@@ -168,14 +169,14 @@ class KBCChunkGeneratorBatch(OperatorABC):
                     "raw_chunk": chunk.text,
                 } for chunk in chunks]
 
-                output_dir = "/".join([os.path.dirname(text_paths[i]), "extract"])
+                output_dir = os.path.join(os.path.dirname(text_paths[i]), "extract")
                 os.makedirs(output_dir, exist_ok=True)
                 file_name = os.path.splitext(os.path.basename(text_paths[i]))[0]+'_chunk.json'
                 output_path = os.path.join(output_dir, file_name)
-                output_paths.append(output_path)
-
-                with open(output_path, "w", encoding="utf-8") as f:
+                with open_unique_output(output_path) as f:
                     json.dump(json_chunks, f, ensure_ascii=False, indent=4)
+                    output_path = f.name
+                output_paths.append(output_path)
                 self.logger.info(
                     f"Successfully split {text_paths[i]} into {len(chunks)} chunks. Saved to {output_path}")
             else:

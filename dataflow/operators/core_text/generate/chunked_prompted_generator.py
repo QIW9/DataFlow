@@ -4,6 +4,7 @@ from dataflow.utils.registry import OPERATOR_REGISTRY
 from dataflow import get_logger
 from pathlib import Path
 
+from dataflow.utils.output_files import open_unique_output
 from dataflow.utils.storage import DataFlowStorage
 from dataflow.core import OperatorABC
 from dataflow.core import LLMServingABC
@@ -149,9 +150,9 @@ class ChunkedPromptedGenerator(OperatorABC):
         for (_, row), gen_results in zip(dataframe.iterrows(), all_generated_results):
             source_path = Path(row[input_path_key])
             output_path = str(source_path.with_name(f'{source_path.stem}_llm_output.txt'))
-            with open(output_path, 'w', encoding='utf-8') as f:
+            with open_unique_output(output_path) as f:
                 f.write(self.separator.join(gen_results))
-            output_paths.append(output_path)
+            output_paths.append(f.name)
         dataframe[output_path_key] = output_paths
         
         output_file = storage.write(dataframe)

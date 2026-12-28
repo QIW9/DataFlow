@@ -2,6 +2,7 @@ import os
 from pypdf import PdfWriter
 from dataflow.core import OperatorABC
 from dataflow.utils.registry import OPERATOR_REGISTRY
+from dataflow.utils.output_files import open_unique_output
 from dataflow.utils.storage import DataFlowStorage
 
 @OPERATOR_REGISTRY.register()
@@ -46,7 +47,8 @@ class PDF_Merger(OperatorABC):
         """
         dataframe = storage.read("dataframe")
 
-        for idx, row in dataframe.iterrows():
+        paths = []
+        for _, row in dataframe.iterrows():
             pdf_paths = row[input_pdf_list_key]
             if isinstance(pdf_paths, str):
                 pdf_paths = [pdf_paths]
@@ -67,17 +69,17 @@ class PDF_Merger(OperatorABC):
                         valid_count += 1
                 
                 if valid_count > 0:
-                    with open(output_path, "wb") as f:
+                    with open_unique_output(output_path, binary=True) as f:
                         merger.write(f)
                     merger.close()
                     
-                    # 将结果写回 dataframe
-                    dataframe.loc[idx, output_pdf_path_key] = output_path
+                    paths.append(f.name)
                 else:
-                    dataframe.loc[idx, output_pdf_path_key] = None
+                    paths.append(None)
                     
             except Exception as e:
                 print(f"Error merging PDFs for {name}: {e}")
-                dataframe.loc[idx, output_pdf_path_key] = None
+                paths.append(None)
 
+        dataframe[output_pdf_path_key] = paths
         storage.write(dataframe)

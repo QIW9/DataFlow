@@ -6,6 +6,7 @@ import os
 from dataflow import get_logger
 from trafilatura import fetch_url, extract
 from tqdm import tqdm
+from dataflow.utils.output_files import open_unique_output
 from dataflow.utils.storage import DataFlowStorage
 from dataflow.core import OperatorABC
 from pathlib import Path
@@ -69,9 +70,9 @@ class MinerUABC(OperatorABC):
             downloaded=fetch_url(url)
             if not downloaded:
                 downloaded = "fail to fetch this url. Please check your Internet Connection or URL correctness"
-                with open(output_file,"w", encoding="utf-8") as f:
+                with open_unique_output(output_file) as f:
                     f.write(downloaded)
-                return output_file
+                return f.name
 
         elif(raw_file):
             with open(raw_file, "r", encoding='utf-8') as f:
@@ -81,13 +82,13 @@ class MinerUABC(OperatorABC):
 
         try:
             result=extract(downloaded, output_format="markdown", with_metadata=True)
-            logger.info(f"Extracted content is written into {output_file}")
-            with open(output_file,"w", encoding="utf-8") as f:
+            with open_unique_output(output_file) as f:
                 f.write(result)
+            logger.info(f"Extracted content is written into {f.name}")
+            return f.name
         except Exception as e:
             logger.error("Error during extract this file or link: %s", e)
-
-        return output_file
+            return ""
 
     def _batch_parse_html_or_xml(self, items: list):
         """
@@ -112,7 +113,7 @@ class MinerUABC(OperatorABC):
         
         normalized = []
         
-        for idx, row in df.iterrows():
+        for idx, (_, row) in enumerate(df.iterrows()):
             src = row.get(input_key, "")
             item = {"index": idx}
 
@@ -189,7 +190,7 @@ class MinerUABC(OperatorABC):
             results[item["index"]] = item["raw_path"]
 
         # -------- Stage 4: merge back --------
-        dataframe[output_key] = dataframe.index.map(lambda i: results.get(i, ""))
+        dataframe[output_key] = [results.get(i, "") for i in range(len(dataframe))]
 
         out_path = storage.write(dataframe)
         self.logger.info(f"Extraction finished. Results saved to {out_path}")
