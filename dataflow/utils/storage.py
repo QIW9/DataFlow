@@ -93,14 +93,14 @@ class DataFlowStorage(ABC):
 
 
 # Keep a writer alive only while there is work to do at shutdown.
-_exit_storages = set()
+_exit_storages = {}
 _previous_handlers = {}
 
 
 def _flush_pending(reason):
     # Flush each owner once. A failure on one destination must not prevent
     # unrelated writers or the application's previous handler from running.
-    for storage in list(_exit_storages):
+    for storage in list(_exit_storages.values()):
         try:
             storage._flush_if_dirty(reason)
         except Exception:
@@ -224,6 +224,9 @@ class LazyFileStorage(DataFlowStorage):
         # Serialize flushes: an older snapshot must never replace a newer one.
         self._flush_lock = RLock()
 
+        # step() returns shallow copies. They share buffers and one registration,
+        # which an explicit flush through any of those copies must release.
+        self._exit_token = object()
         self._save_on_exit = save_on_exit
         self._flush_all_steps = flush_all_steps
 
@@ -386,7 +389,7 @@ class LazyFileStorage(DataFlowStorage):
             self._buffers[target_step] = dataframe.reset_index(drop=True)
             self._dirty_steps.add(target_step)
             if self._save_on_exit:
-                _exit_storages.add(self)
+                _exit_storages[self._exit_token] = self
 
         self.logger.success(f"[buffer] Buffered data for step {target_step} (type={self.cache_type}); not persisted yet.")
         return self._get_cache_file_path(target_step)
@@ -443,7 +446,7 @@ class LazyFileStorage(DataFlowStorage):
                     if not self._dirty_steps or (
                         not self._flush_all_steps and max(self._buffers) not in self._dirty_steps
                     ):
-                        _exit_storages.discard(self)
+                        _exit_storages.pop(self._exit_token, None)
             self.logger.success(f"[flush] Persisted step {step} -> {file_path}")
         finally:
             try:
