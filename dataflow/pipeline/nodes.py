@@ -66,6 +66,12 @@ class OperatorNode(object):
             if k.startswith("input_") and isinstance(v, str):
                 self.input_keys.append(v)
                 self.input_key_nodes[v] = KeyNode(k, v)
+            elif k.startswith("input_") and k.endswith("keys") and isinstance(v, (list, tuple)):
+                for key in v:
+                    if not isinstance(key, str):
+                        raise TypeError(f"{k} must contain only column names")
+                    self.input_keys.append(key)
+                    self.input_key_nodes[key] = KeyNode(k, key)
             elif k.startswith("output_") and isinstance(v, str):
                 self.output_keys.append(v)
                 self.output_keys_nodes[v] = KeyNode(k, v)
