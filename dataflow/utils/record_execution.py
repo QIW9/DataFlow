@@ -39,6 +39,14 @@ class RecordedGenerationRunner:
         if successful_output == outcomes_output or any(
                 path == source or path.is_relative_to(state) for path in (successful_output, outcomes_output)):
             raise ValueError("Exports must differ from source, each other and ledger state")
+        if read_policy is not None:
+            errors = Path(read_policy.errors_path).resolve()
+            reserved = (source, successful_output, outcomes_output)
+            if errors.is_relative_to(state) or any(
+                errors == path or (errors.exists() and path.exists() and errors.samefile(path))
+                for path in reserved
+            ):
+                raise ValueError("Read error ledger must differ from input, exports and ledger state")
         # Configuration/schema errors are discovered before any model side effect.
         for row, location, code in JSONLReadPolicy._records(source):
             if code is None and (output_key in row or status_key in row):
