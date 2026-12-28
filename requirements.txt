@@ -1,5 +1,6 @@
 numpy<2.0.0
-datasets
+# ModelScope imports datasets.LargeList. Newer datasets also bounds fsspec.
+datasets>=2.21.0
 scipy
 torch
 torchvision
