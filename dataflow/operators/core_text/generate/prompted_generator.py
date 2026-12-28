@@ -70,6 +70,8 @@ class PromptedGenerator(OperatorABC):
         # Prepare LLM inputs by formatting the prompt with raw content from the dataframe
         for position, (_, row) in enumerate(dataframe.iterrows()):
             raw_content = row.get(self.input_key, '')
+            if pd.api.types.is_scalar(raw_content) and pd.isna(raw_content):
+                continue
             if raw_content:
                 llm_input = self.user_prompt + str(raw_content)
                 llm_inputs.append(llm_input)
