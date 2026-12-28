@@ -6,7 +6,6 @@ import hashlib
 import time
 import os
 import json
-import re
 from dataflow import get_logger
 from .base import DatabaseInfo, QueryResult
 from .database_connector.sqlite_connector import SQLiteConnector
@@ -82,11 +81,6 @@ class CacheManager:
 
 # ============== Database Manager ==============
 class DatabaseManager:
-    _LEMBED_PATTERN = re.compile(
-        r"lembed\s*\(\s*(['\"]?)[^,]*?\1\s*,\s*(['\"])(.*?)\2\s*\)",
-        re.IGNORECASE | re.DOTALL
-    )
-    
     # Registry of available connectors
     # You must add the database connector class here if you want to support a new database type
     CONNECTORS = {
@@ -392,9 +386,34 @@ class DatabaseManager:
         if not sql or self.embedding_serving is None or self.db_type != 'sqlite-vec':
             return sql
 
-        def replacer(match: re.Match) -> str:
-            text = match.group(3)
-            embedding = self._get_embedding_vector(text)
-            return "'" + json.dumps(embedding, ensure_ascii=False) + "'"
+        if "lembed" not in sql.lower():
+            return sql
 
-        return self._LEMBED_PATTERN.sub(replacer, sql)
+        # The SQLite tokenizer decodes doubled quotes and keeps source offsets.
+        # Splice only actual calls, leaving comments and string contents alone.
+        from sqlglot import Dialect
+        from sqlglot.tokens import TokenType
+
+        tokens = Dialect.get_or_raise("sqlite").tokenize(sql)
+        parts = []
+        start = 0
+        for i, name in enumerate(tokens):
+            if name.token_type != TokenType.VAR or name.text.lower() != "lembed":
+                continue
+            if i + 5 >= len(tokens):
+                continue
+            left, model, comma, literal, right = tokens[i + 1:i + 6]
+            if (
+                left.token_type != TokenType.L_PAREN or comma.token_type != TokenType.COMMA
+                or right.token_type != TokenType.R_PAREN
+                or model.token_type not in (TokenType.STRING, TokenType.IDENTIFIER, TokenType.VAR)
+                or literal.token_type not in (TokenType.STRING, TokenType.IDENTIFIER)
+                or sql[literal.start] not in ("'", '"')
+            ):
+                continue
+            embedding = self._get_embedding_vector(literal.text)
+            parts.append(sql[start:name.start])
+            parts.append("'" + json.dumps(embedding, ensure_ascii=False) + "'")
+            start = right.end + 1
+        parts.append(sql[start:])
+        return "".join(parts)
