@@ -3,7 +3,7 @@ from dataflow import get_logger
 from dataflow.core import OperatorABC
 from dataflow.utils.storage import DataFlowStorage
 from dataflow.utils.reasoning.CategoryFuzz import CategoryUtils
-import pandas as pd
+from collections import Counter
 
 
 @OPERATOR_REGISTRY.register()
@@ -44,22 +44,21 @@ class ReasoningCategoryDatasetEvaluator(OperatorABC):
             )
     
     def get_category_info(self, samples, input_primary_category_key = "primary_category", input_secondary_category_key = "secondary_category"):
-        primary_categories = [sample.get(input_primary_category_key, '') for sample in samples]
-        secondary_categories = [sample.get(input_secondary_category_key, '') for sample in samples]
-        primary_categories_count = pd.Series(primary_categories).value_counts().to_dict()
-        secondary_categories_count = pd.Series(secondary_categories).value_counts().to_dict()
+        primary_counts = Counter()
+        secondary_counts = Counter()
+        for sample in samples:
+            primary = sample.get(input_primary_category_key)
+            primary_counts[primary] += 1
+            secondary_counts[primary, sample.get(input_secondary_category_key)] += 1
 
-        output = []
-        for primary in self.category_list:
-            js = {}
-            if primary not in primary_categories_count:
-                continue
-            js["primary_num"] = primary_categories_count[primary]
-            for secondary in self.category_list[primary]:
-                if secondary not in secondary_categories_count:
-                    continue
-                js[secondary] = secondary_categories_count[secondary]
-            output[primary] = js
+        output = {}
+        for primary, secondary_names in self.category_list.items():
+            if primary_counts[primary]:
+                counts = {"primary_num": primary_counts[primary]}
+                for secondary in secondary_names:
+                    if secondary_counts[primary, secondary]:
+                        counts[secondary] = secondary_counts[primary, secondary]
+                output[primary] = counts
         self.logger.info(f"Category information: {output}")
         return output
 
